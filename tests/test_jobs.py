@@ -437,3 +437,43 @@ def test_shutdown_without_running_jobs_returns_at_once(tmp_path):
     cfg = Settings(DATA_DIR=tmp_path)
     cfg.jobs_dir.mkdir(parents=True, exist_ok=True)
     asyncio.run(jobs.JobManager(cfg).shutdown())
+
+
+class _UnreachableScraper:
+    """Every Google Maps page of the search failed to open (the laptop's connection dropped)."""
+
+    def __init__(self, cfg, *, headless=None, on_progress=None, on_row=None):
+        from app.scraper.maps import ScrapeStats
+        self.stats = ScrapeStats()
+
+    async def scrape(self, query, limit, *, selector=None):
+        self.stats.searches, self.stats.stopped = 1, "searched_all"
+        self.stats.errors.append("roofing (whole area of Brisbane, QLD, Australia): Page.goto: "
+                                 "net::ERR_NETWORK_CHANGED\nCall log:\n  - navigating to ...")
+
+
+def test_a_search_google_maps_never_loaded_for_fails_instead_of_finding_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(jobs, "MapsScraper", _UnreachableScraper)
+    cfg = Settings(DATA_DIR=tmp_path)
+    cfg.jobs_dir.mkdir(parents=True, exist_ok=True)
+
+    async def scenario():
+        manager = jobs.JobManager(cfg)
+        job = manager.create_scrape("roofing in Brisbane, QLD, Australia", 60, business="roofing",
+                                    place="Brisbane, QLD, Australia", whole_area=True)
+        await manager._tasks[job.id]
+        return job
+
+    job = asyncio.run(scenario())
+    assert job.status.value == "failed"           # the autopilot searches a failed place again
+    assert job.error == ("Google Maps didn't load, so nothing was searched: roofing (whole area of Brisbane, QLD, "
+                         "Australia): Page.goto: net::ERR_NETWORK_CHANGED")
+    assert job.notice == "" and job.stats["errors"]
+
+
+def test_unreachable_message_only_when_nothing_was_listed():
+    error = {"links_found": 0, "errors": ["plumber (whole area of Frisco, TX): Page.goto: Timeout 30000ms exceeded."]}
+    assert jobs.unreachable_message(error).endswith("Page.goto: Timeout 30000ms exceeded.")
+    assert jobs.unreachable_message({"links_found": 0, "errors": []}) == ""          # Google listed nothing
+    assert jobs.unreachable_message({**error, "links_found": 40}) == ""               # one section of several failed
+    assert jobs.unreachable_message({**error, "stopped": "blocked"}) == ""            # a block is explained elsewhere

@@ -3,6 +3,19 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.30.1 – 2026-11-30
+
+### Fixed
+- A search whose Google Maps pages never opened (the connection dropped, every page timed out) fails instead of
+  finishing with "Google Maps has no results": the autopilot searches the place again (up to 3 tries) instead of
+  counting it as empty, and such searches no longer add up to the "searches in a row listed no businesses" stop.
+- A place searched again (its search failed, didn't finish or listed nothing) goes first on its business type's
+  next turn without taking the list back to it: before, every place after it was searched again too.
+
+### Added
+- `PATCH /api/autopilot` `{"search_again": [{"place", "business_type_id"}]}`: places searched again before the
+  list goes on (`again` in `GET /api/autopilot`) - [AUTOPILOT.md](AUTOPILOT.md).
+
 ## 1.30.0 – 2026-11-20
 
 ### Added

@@ -147,9 +147,10 @@ async def test_the_autopilot_searches_a_place_again_when_the_search_computer_wen
     assert pilot.waiting_for == "the search computer stopped reporting"
     await asyncio.sleep(0.01)                          # job_finished runs
     run = pilot.state.runs[-1]
-    assert run.failed and "searched again" in run.note and pilot.state.next_place == 0
+    assert run.failed and "searched again" in run.note and [a.place for a in pilot.state.again] == ["Katy, TX"]
     await pilot.tick()                                 # the same place again, not the next one
     assert jobs.get(pilot.state.runs[-1].job_id).place == "Katy, TX" and len(pilot.state.runs) == 2
+    assert pilot.state.again == [] and pilot.state.next_place == 1      # ... and then the list goes on
 
 
 # --------------------------------------------------------------------------

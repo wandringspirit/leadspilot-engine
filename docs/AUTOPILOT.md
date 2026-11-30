@@ -80,7 +80,9 @@ website after all.
 When every business type has searched the whole list and began it less than 30 days ago, it waits ("every
 place on the list was searched in the last 30 days") instead of stopping, and goes on by itself.
 
-A search that didn't finish (the panel was closed during it) is searched again. So is one that failed with an error (say the browser didn't survive the laptop sleeping), until it has failed three times in a row: then the next place is searched. A search you cancelled isn't searched again. Each try counts toward the searches a day.
+A search that didn't finish (the panel was closed during it) is searched again. So is one that failed with an error (say the browser didn't survive the laptop sleeping, or its internet connection dropped so Google Maps never loaded), until it has failed three times in a row: then the next place is searched. A search you cancelled isn't searched again. Each try counts toward the searches a day.
+
+A place searched again waits in `again` and goes first on its business type's next turn; the list itself neither moves on nor goes back, so the places after it aren't searched twice. To search older places again (say ones that failed before 1.30.1 and were taken as empty), send `PATCH /api/autopilot` with `{"search_again": [{"place": "Plano, TX", "business_type_id": "bt_..."}]}`.
 
 ### Every day, on its own
 

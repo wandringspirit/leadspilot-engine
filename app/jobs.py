@@ -40,6 +40,19 @@ ACTIVE_STATES = {JobStatus.QUEUED, JobStatus.RUNNING, JobStatus.ENRICHING}
 Lookup = Callable[..., Awaitable[ContactResult]]   # WebsiteEnricher.find_contacts(url, region=...)
 
 
+class MapsUnreachable(Exception):
+    """Google Maps never showed a list (the connection dropped, a page timed out): the search failed, it
+    did not find nothing - the autopilot searches the place again instead of counting it as empty."""
+
+
+def unreachable_message(stats: dict) -> str:
+    """The error of a search whose every Google Maps page failed to open ('' when something was listed)."""
+    if stats.get("links_found") or not stats.get("errors") or stats.get("stopped") == "blocked":
+        return ""
+    first = stats["errors"][0].splitlines()[0].strip()
+    return f"Google Maps didn't load, so nothing was searched: {first[:220]}"
+
+
 class JobManager:
     def __init__(self, cfg: Settings | None = None) -> None:
         self.cfg = cfg or default_settings
@@ -169,6 +182,8 @@ class JobManager:
                     await selector.open(stack, self.cfg)
                     await scraper.scrape(plan_searches(job), job.limit, selector=selector)
                 job.stats = stats_to_dict(scraper.stats) | selector.stats()
+                if not job.rows and (unreachable := unreachable_message(job.stats)):
+                    raise MapsUnreachable(unreachable)
                 blocked = job.stats["stopped"] == "blocked"
                 job.notice = " ".join(n for n in (result_notice(job), selector.notice()) if n)
                 if blocked:
@@ -203,6 +218,10 @@ class JobManager:
                     job.status = JobStatus.CANCELLED
                     job.progress.message = f"Cancelled with {len(job.rows)} rows collected"
                     log.warning("Job %s cancelled with %d row(s) collected", job.id, len(job.rows))
+            except MapsUnreachable as exc:
+                log.warning("Job %s failed: %s", job.id, exc)
+                job.status, job.error = JobStatus.FAILED, str(exc)
+                job.progress.phase, job.progress.message = "done", "Failed - Google Maps didn't load"
             except Exception as exc:  # noqa: BLE001
                 log.exception("Job %s failed: %s", job.id, exc)
                 job.status = JobStatus.FAILED

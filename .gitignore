@@ -26,3 +26,6 @@ Thumbs.db
 node_modules/
 .wrangler/
 .dev.vars
+
+# a real business's demo material for Part B: kept local, never in this public repo
+examples/part-b/

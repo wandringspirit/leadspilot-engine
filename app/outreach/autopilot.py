@@ -96,6 +96,12 @@ class AutopilotRun(BaseModel):
     business_type_id: str = ""           # whose search ('' = before 1.27.3: the main business type's)
 
 
+class AutopilotAgain(BaseModel):
+    """A place searched again before the list goes on (its search failed or listed nothing)."""
+    place: str = Field(min_length=1, max_length=120)
+    business_type_id: str = Field(min_length=1, max_length=40)
+
+
 class AutopilotTurn(BaseModel):
     """Another business type taking turns with the main one, through the same places."""
     business_type_id: str
@@ -111,6 +117,7 @@ class AutopilotState(BaseModel):
     turn: int = 0                        # whose search is next: 0 = business_type_id, 1 = also[0] …
     rounds: dict[str, datetime] = Field(default_factory=dict)   # business type -> when it last started the list
                                                                 # again from the top
+    again: list[AutopilotAgain] = Field(default_factory=list)   # searched before the next place, on its type's turn
     min_waiting: int = 10
     searches_per_day: int = 10
     limit: int = 60                      # businesses wanted per search
@@ -127,6 +134,9 @@ class AutopilotUpdate(BaseModel):
     places: list[str] | None = Field(None, max_length=MAX_PLACES,
                                      description="Searched in this order, e.g. 'Katy, TX'")
     next_place: int | None = Field(None, ge=0, description="Index of the next place to search")
+    search_again: list[AutopilotAgain] | None = Field(None, max_length=50,
+                                                      description="Places searched again before the next place, "
+                                                                  "each on its business type's turn")
     min_waiting: int | None = Field(None, ge=1, le=500)
     searches_per_day: int | None = Field(None, ge=1, le=40)
     limit: int | None = Field(None, ge=1, le=500)
@@ -198,6 +208,10 @@ class Autopilot:
                 for turn in state.also:
                     turn.next_place = kept_next(turn.next_place)
                 state.places = places
+        for again in req.search_again or []:
+            if again.business_type_id not in self.outreach.business_types:
+                raise OutreachError("business type not found", 404)
+            self._search_again(" ".join(again.place.split()), again.business_type_id)
         for field in ("next_place", "min_waiting", "searches_per_day", "limit"):
             value = getattr(req, field)
             if value is not None:
@@ -235,7 +249,7 @@ class Autopilot:
             "turns": [{"business_type_id": type_id, "name": name(type_id), "next_place": self._next_of(type_id),
                        "next": state.places[i] if (i := self._next_of(type_id)) < len(state.places) else ""}
                       for type_id in self._order()],
-            "up_next": {"business_type_name": name(up[0]), "place": state.places[up[1]]} if up else None,
+            "up_next": {"business_type_name": name(up[0]), "place": up[1]} if up else None,
             "waiting": self.waiting(),
             "searches_today": self.searches_today(self.clock()),
             "searching": running.place if running else "",
@@ -278,16 +292,20 @@ class Autopilot:
             if turn.business_type_id == type_id and type_id != state.business_type_id:
                 turn.next_place = index
 
-    def _up_next(self) -> tuple[str, int] | None:
-        """Whose search is next and where: from ``turn`` on, the first business type with a place left - or at
-        the end of the list, one that may start it again from the top (``ROUND_MIN_DAYS``)."""
-        order = self._order()
+    def _up_next(self) -> tuple[str, str, int | None] | None:
+        """Whose search is next and where: from ``turn`` on, the first business type with a place to search
+        again or a place left - or at the end of the list, one that may start it again from the top
+        (``ROUND_MIN_DAYS``). The index is None for a place searched again (the list doesn't move on)."""
+        order, places = self._order(), self.state.places
         for k in range(len(order)):
             type_id = order[(self.state.turn + k) % len(order)]
-            if (index := self._next_of(type_id)) < len(self.state.places):
-                return type_id, index
+            again = next((a for a in self.state.again if a.business_type_id == type_id), None)
+            if again is not None:
+                return type_id, again.place, None
+            if (index := self._next_of(type_id)) < len(places):
+                return type_id, places[index], index
             if self._may_start_again(type_id):
-                return type_id, 0
+                return type_id, places[0], 0
         return None
 
     def _may_start_again(self, type_id: str) -> bool:
@@ -297,10 +315,13 @@ class Autopilot:
         return began is None or (self.clock() - began).days >= ROUND_MIN_DAYS
 
     def _first_in_line(self, run: AutopilotRun) -> None:
-        """The run's place is its business type's next place again."""
-        if run.place in self.state.places:
-            type_id = self._type_of(run)
-            self._set_next(type_id, min(self._next_of(type_id), self.state.places.index(run.place)))
+        """The run's place is searched again on its business type's next turn - without going back in the list,
+        which would search every place after it again too."""
+        self._search_again(run.place, self._type_of(run))
+
+    def _search_again(self, place: str, type_id: str) -> None:
+        if not any(a.place == place and a.business_type_id == type_id for a in self.state.again):
+            self.state.again.append(AutopilotAgain(place=place, business_type_id=type_id))
 
     def waiting(self) -> int:
         """Businesses of running campaigns still waiting for their first email."""
@@ -386,16 +407,19 @@ class Autopilot:
                 return state.stopped
             return (f"every place on the list was searched in the last {ROUND_MIN_DAYS} days - add more places "
                     "(it starts the list again from the top after that)")
-        type_id, index = up
-        if self._next_of(type_id) >= len(state.places):       # the end of the list: from the top again
+        type_id, place, index = up
+        if index is None:                                     # a place searched again: the list stays where it is
+            state.again = [a for a in state.again if not (a.place == place and a.business_type_id == type_id)]
+        elif self._next_of(type_id) >= len(state.places):     # the end of the list: from the top again
             state.rounds[type_id] = now
             self.activity.add("Places list from the top", f"{self._name(type_id)}: every place on the list has been "
                                                           "searched - starting again with the first")
             log.info("Autopilot: %s starts the list of places again from the top", self._name(type_id))
         order = self._order()
         state.turn = (order.index(type_id) + 1) % len(order)       # the next business type's turn
-        self._set_next(type_id, index + 1)
-        business_type, place = self.outreach.business_types[type_id], state.places[index]
+        if index is not None:
+            self._set_next(type_id, index + 1)
+        business_type = self.outreach.business_types[type_id]
         job = self.jobs.create_scrape(build_query(business_type.search or business_type.name, place), state.limit,
                                       business=business_type.search or business_type.name, place=place,
                                       whole_area=True, filters=search_filters(), business_type_id=business_type.id)

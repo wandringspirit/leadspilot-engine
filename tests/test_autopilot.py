@@ -252,10 +252,29 @@ async def test_searches_that_list_nothing_stop_it_and_are_searched_again(tmp_pat
     await search(0)                                     # three in a row: Google is quietly limiting the laptop
     assert "3 searches in a row listed no businesses" in pilot.state.stopped
     assert [e["what"] for e in activity.entries(2)] == ["Autopilot stopped", "Searches empty"]
-    assert pilot.status()["next"] == "Tomball, TX"      # the empty places are first in line again
+    # the empty places are first in line again, without searching the ones between them again
+    assert [a.place for a in pilot.state.again] == ["Tomball, TX", "Waco, TX", "Tyler, TX"]
+    assert pilot.status()["up_next"]["place"] == "Tomball, TX" and pilot.status()["next"] == "Bryan, TX"
     pilot.update(AutopilotUpdate(enabled=True))         # switched on again: the earlier empties don't count
     await search(0)
     assert not pilot.state.stopped
+    assert pilot.state.runs[-1].place == "Tomball, TX" and [a.place for a in pilot.state.again] == ["Waco, TX", "Tyler, TX"]
+
+
+async def test_places_can_be_searched_again_on_their_business_types_turn(tmp_path):
+    pilot, _, jobs, _, clock = make_autopilot(tmp_path)
+    type_id = pilot.state.business_type_id
+    pilot.update(AutopilotUpdate(searches_per_day=10, places=["Katy, TX", "Pearland, TX", "Tomball, TX"]))
+    pilot.state.next_place = 2
+    pilot.update(AutopilotUpdate(search_again=[{"place": " Katy,  TX ", "business_type_id": type_id},
+                                               {"place": "Katy, TX", "business_type_id": type_id}]))
+    assert [(a.place, a.business_type_id) for a in pilot.state.again] == [("Katy, TX", type_id)]   # once
+    assert pilot.status()["up_next"]["place"] == "Katy, TX"
+    await pilot.tick()
+    assert jobs.get(pilot.state.runs[-1].job_id).place == "Katy, TX"
+    assert pilot.state.again == [] and pilot.state.next_place == 2       # the list didn't move on or back
+    with pytest.raises(OutreachError):
+        pilot.update(AutopilotUpdate(search_again=[{"place": "Waco, TX", "business_type_id": "bt_nope"}]))
 
 
 async def test_a_refused_web_check_is_a_problem_entry(tmp_path):
