@@ -137,7 +137,7 @@ class AutopilotUpdate(BaseModel):
     search_again: list[AutopilotAgain] | None = Field(None, max_length=50,
                                                       description="Places searched again before the next place, "
                                                                   "each on its business type's turn")
-    min_waiting: int | None = Field(None, ge=1, le=500)
+    min_waiting: int | None = Field(None, ge=1, le=5000)
     searches_per_day: int | None = Field(None, ge=1, le=40)
     limit: int | None = Field(None, ge=1, le=500)
 

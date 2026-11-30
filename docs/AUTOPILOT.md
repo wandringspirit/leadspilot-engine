@@ -40,7 +40,7 @@ search is searched again for its own type.
 | business type | Roofer | what it looks for, and the emails its campaigns use |
 | `also` | none | business types taking turns with it, each with its own `next_place` |
 | places | 20 Texas places | searched in this order; *next* is the next one; up to 10,000. At the end of the list a business type starts again from the top (new businesses open, others drop their website) – at most once every 30 days (`rounds`) |
-| `min_waiting` | 10 | search when fewer businesses than this wait for their first email (two days at 5 a day) |
+| `min_waiting` | 10 | search when fewer businesses than this wait for their first email (two days at 5 a day); up to 5,000 |
 | `searches_per_day` | 10 | at most this many searches a day (this computer's day – India), one at a time; up to 40 |
 | `limit` | 60 | businesses wanted per search |
 

@@ -110,6 +110,7 @@ async def test_it_stops_when_emails_bounce_and_pauses_the_campaigns(tmp_path):
     assert activity.entries()[0]["what"] == "Autopilot stopped"
     # saving its settings doesn't clear the stop
     pilot.update(AutopilotUpdate(min_waiting=5))
+    assert AutopilotUpdate(min_waiting=1000).min_waiting == 1000      # a large buffer of businesses is fine
     assert "bounced" in pilot.state.stopped
     # switched on again (the panel's button sends just this): the old bounces don't count
     clock.advance(minutes=1)

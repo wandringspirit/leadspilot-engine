@@ -3,6 +3,11 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.30.2 – 2026-11-30
+
+### Changed
+- The autopilot's "search when fewer businesses than this wait" (`min_waiting`) goes up to 5,000 (was 500).
+
 ## 1.30.1 – 2026-11-30
 
 ### Fixed
