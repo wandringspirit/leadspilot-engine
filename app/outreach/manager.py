@@ -82,6 +82,7 @@ DAY = timedelta(hours=24)                # OUTREACH_DAILY_LIMIT counts the email
 RAMP_HOLD_WINDOW = 20                    # the emails a day (and the second address's share) stop rising while
 RAMP_HOLD_LIMIT = 2                      # ... this many of the last RAMP_HOLD_WINDOW businesses bounced or opted out
 RAMP_FILES = {"daily": "daily_ramp.json", "second": "sender_ramp.json"}
+REPLY_MARK = "\U0001F514"      # a bell before a reply alert's subject, so it stands out in the inbox
 SPREAD_AHEAD = timedelta(hours=12)       # send windows opening within this long count as this evening's
 MAX_SPREAD = timedelta(minutes=60)       # spreading never waits longer than this between two emails
 PERSON_KINDS = frozenset({"seen", "call", "email", "keep"})   # visits only a person makes
@@ -1315,7 +1316,7 @@ class OutreachManager:
                         continue
                     website = self.sites.url(lead.site) if self.sites is not None and lead.site else ""
                     message = build_message(sender=sender_header(self.cfg), to=self.alert_to(),
-                                            subject=" ".join(f"[Leads Pilot] Reply from {lead.business}".split()),
+                                            subject=" ".join(f"{REPLY_MARK} [Leads Pilot] Reply from {lead.business}".split()),
                                             body=_alert_body(campaign, lead, inbound, website),
                                             message_id=new_message_id(me))
                     try:

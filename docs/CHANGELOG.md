@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.30.3 – 2026-12-03
+
+### Changed
+- Reply alerts start with a bell: *🔔 [Leads Pilot] Reply from {business}*, so they stand out in the inbox.
+  A Gmail filter on "[Leads Pilot] Reply from" still matches them.
+
 ## 1.30.2 – 2026-11-30
 
 ### Changed

@@ -197,7 +197,7 @@ or deleted.
   replied, for 45 days after it last wrote.
 - **Which emails:** those since the first email to a watched business. Only their headers are
   read, plus the start of a bounce's text and of a reply (*Re: ...*).
-- **Alerts:** every reply also sends you an email, *[Leads Pilot] Reply from {business}*, with what
+- **Alerts:** every reply also sends you an email, *🔔 [Leads Pilot] Reply from {business}*, with what
   they wrote above the quoted email – to `ALERT_TO` (since 1.20.0), else the From address. Answer the
   business from the sending mailbox. So outside the send window it can take up to an hour. A later
   reply is added to the business in the campaign and to the Activity tab, and its status stays

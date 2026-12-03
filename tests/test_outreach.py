@@ -816,7 +816,10 @@ def test_an_address_that_cant_receive_email_is_skipped(tmp_path):
 # later replies and reply alerts
 # --------------------------------------------------------------------------
 def alerts(mailbox):
-    return [m for m in mailbox.sent if m["Subject"].startswith("[Leads Pilot] Reply from")]
+    return [m for m in mailbox.sent if m["Subject"].startswith(f"{BELL} [Leads Pilot] Reply from")]
+
+
+BELL = "\U0001F514"
 
 
 def sender_address(cfg):
