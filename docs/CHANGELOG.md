@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.30.4 – 2026-12-03
+
+### Changed
+- Every roofer website opens with the roofer at work at sunset (`hero-texas.jpg`), not only those in Texas: the two
+  storm-cloud photos are gone from the top of the page. Existing websites: `python sites/build.py --rebuild`.
+- Every roofer website is amber (yellow): safety orange and signal red are no longer picked.
+
 ## 1.30.3 – 2026-12-03
 
 ### Changed

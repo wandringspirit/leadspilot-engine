@@ -5,22 +5,10 @@
   "noun": "roofer",
   "accents": [
     {
-      "name": "safety orange",
-      "accent": "#FF5B1F",
-      "accent_text": "#B83A0A",
-      "accent_soft": "#FFE3D6"
-    },
-    {
       "name": "amber",
       "accent": "#F4A41C",
       "accent_text": "#94570A",
       "accent_soft": "#FDEBC8"
-    },
-    {
-      "name": "signal red",
-      "accent": "#F0452B",
-      "accent_text": "#B42A15",
-      "accent_soft": "#FDDCD5"
     }
   ],
   "headlines": [
@@ -40,22 +28,9 @@
   "hero_photos": [
     {
       "src": "assets/roofer/hero-texas.jpg",
-      "states": [
-        "TX"
-      ],
       "rain": 0.45,
       "alt": "Roofer working on a shingle roof as a storm clears at sunset, Texas flag by the garage",
       "pos": "58% 42%"
-    },
-    {
-      "src": "https://images.unsplash.com/photo-1574109900177-28860a7b4e5e",
-      "alt": "Storm clouds breaking over a house at dusk",
-      "pos": "50% 70%"
-    },
-    {
-      "src": "https://images.unsplash.com/photo-1791252716105-a63dbeb040d8",
-      "alt": "Dark storm clouds rolling over a single-storey home",
-      "pos": "50% 60%"
     },
     {
       "src": "assets/roofer/hero-texas-house.jpg",
