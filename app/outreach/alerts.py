@@ -253,6 +253,8 @@ class Alerts:
         rows.append(["Sending", sending])
         verify = info.get("verify") or {}
         if verify:
+            order = verify.get("verifiers") or ["Reoon"]
+            names = order[0] + "".join(f" (then {name})" for name in order[1:])
             if not verify.get("on"):
                 check = "off – only the domain is checked (EMAIL_VERIFY_KEY isn't set)"
             elif verify.get("error"):
@@ -260,8 +262,13 @@ class Alerts:
                 check = (f"{WARN} the verifier didn't answer{' at ' + _local(at) if at else ''}: {verify['error']} – "
                          f"addresses are emailed unchecked until it does")
             else:
-                check = (f"on – each address is checked with Reoon before its first email · "
-                         f"{verify.get('checked', 0)} checked, {verify.get('skipped', 0)} skipped since the panel started")
+                by = verify.get("by") or {}
+                split = f" ({', '.join(f'{n} {c}' for n, c in by.items())})" if len(by) > 1 else ""
+                check = (f"on – each address is checked with {names} before its first email · "
+                         f"{verify.get('checked', 0)} checked{split}, {verify.get('skipped', 0)} skipped since the "
+                         "panel started")
+                if verify.get("passed_over"):
+                    check += f" · last one by {verify.get('last_by')}, because {verify['passed_over']}"
             rows.append(["Address check", check])
         campaigns = info["campaigns"]
         rows.append(["Today", self._day(campaigns, local.date())])

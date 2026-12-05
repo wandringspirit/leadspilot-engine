@@ -151,6 +151,10 @@ OPTIONS = (
            "With it each address is checked before its first email, and one whose mailbox doesn't exist is "
            "skipped instead of bouncing. Free at reoon.com: 20 checks a day (Email Verifier › API)",
            secret=True),
+    Option("VERIFALIA_USER", "sending", "Backup verifier user (Verifalia)",
+           "Asked when Reoon can't answer – its free checks are used up. Free at verifalia.com: 25 checks a "
+           "day. A user made under Users and browser apps › Users, allowed to verify addresses"),
+    Option("VERIFALIA_PASSWORD", "sending", "… and its password", secret=True),
     Option("OUTREACH_UNSUBSCRIBE_HEADER", "sending", "Gmail's unsubscribe link",
            "A List-Unsubscribe header on campaign emails. Off: they read as one-to-one emails – the footer "
            "says to reply \"no\""),

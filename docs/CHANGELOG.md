@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.31.0 – 2026-12-05
+
+### Added
+- A backup email verifier: when Reoon can't answer (its 20 free checks a day are used up), the address is checked
+  with Verifalia (free: 25 checks a day) instead of going out unchecked. Settings `VERIFALIA_USER` /
+  `VERIFALIA_PASSWORD`; the master sheet's *Address check* row says which verifier answered.
+
 ## 1.30.4 – 2026-12-03
 
 ### Changed

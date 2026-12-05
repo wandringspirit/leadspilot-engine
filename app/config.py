@@ -94,6 +94,8 @@ class Settings(BaseSettings):
     OUTREACH_TEST_COPY_TO: str = ""       # your own addresses: a copy of each day's first email (which tab?)
     EMAIL_VERIFY_KEY: str = ""            # Reoon API key: each address is checked before its first email,
                                           # one that doesn't exist is skipped (app/outreach/verify.py)
+    VERIFALIA_USER: str = ""              # a Verifalia user, asked when Reoon can't answer (its free checks
+    VERIFALIA_PASSWORD: str = ""          # are used up): free, 25 checks a day
     OUTREACH_UNSUBSCRIBE_HEADER: bool = False   # a List-Unsubscribe header (Gmail's unsubscribe link) on
                                           # campaign emails - off: one-to-one emails got filed as mailings
 

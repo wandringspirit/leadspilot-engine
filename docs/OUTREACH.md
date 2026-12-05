@@ -113,10 +113,20 @@ aren't checked.
 | --- | --- |
 | `invalid`, `disabled`, `disposable`, `spamtrap`, `inbox_full` | skips the business (*Address skipped: the mailbox doesn't exist (checked with Reoon)* …, never tried again) |
 | `safe`, `role_account` (info@ …), `catch_all` (the domain accepts any name – can't tell), `unknown` | emails it |
-| no answer – out of credits, a timeout, a wrong key | emails it, and the master sheet's Status tab (*Address check*) shows the problem until Reoon answers again |
+| no answer – out of credits, a timeout, a wrong key | asks the backup verifier, Verifalia (below); without one, or when it can't answer either, emails it, and the master sheet's Status tab (*Address check*) shows the problem until a verifier answers again |
 
 Setting it up: make a free account at reoon.com, copy the API key (*Email Verifier › API*), and put
 `EMAIL_VERIFY_KEY=…` in the `.env` of the computer that sends (the cloud server), then restart its panel.
+
+**The backup verifier** (since 1.31.0). Reoon's 20 free checks don't last a day of 25–30 emails, so when Reoon
+can't answer the panel asks [Verifalia](https://verifalia.com) (free: 25 checks a day at the *Standard* quality
+level, renewed at midnight GMT; its API, `POST /v2.7/email-validations`). Reoon is always asked first, so
+Verifalia's checks are only spent when Reoon's are gone. Verifalia's *Undeliverable* answers skip the business
+(*the mailbox doesn't exist (checked with Verifalia)* …); *Deliverable*, *Risky* (catch-all, role accounts) and
+*Unknown* are emailed. The job is deleted at Verifalia once it has answered. Setting it up: in Verifalia's
+dashboard, *Users and browser apps › Users › Add a new user* (a standard user, allowed to submit, read and delete
+its own email verifications), then put `VERIFALIA_USER=…` and `VERIFALIA_PASSWORD=…` in the sending computer's
+`.env`, or in the panel's Settings › Sending.
 
 ## 4. When emails go out (`app/outreach/manager.py`, `schedule.py`)
 
@@ -313,7 +323,7 @@ summary twice. A problem email that can't go out (the mailbox is the problem) is
 `MAIL_PASSWORD`, `SENDER_EMAIL`, `SECOND_SENDER_EMAIL`, `SECOND_SENDER_LIMIT`, `SECOND_SENDER_TARGET`, `SECOND_SENDER_STEP`, `SECOND_SENDER_EVERY`, `SENDER_NAME`, `SENDER_COMPANY`, `SENDER_ADDRESS`, `ALERT_TO`,
 `OUTREACH_AUTOSEND`, `OUTREACH_TIMEZONE`, `OUTREACH_DAYS`, `OUTREACH_HOURS`,
 `OUTREACH_DAILY_LIMIT`, `OUTREACH_DAILY_TARGET`, `OUTREACH_DAILY_STEP`, `OUTREACH_DAILY_EVERY`, `OUTREACH_MIN_GAP_S`, `OUTREACH_MAX_GAP_S`, `OUTREACH_CHECK_MINUTES`,
-`OUTREACH_MIN_REVIEWS`, `OUTREACH_MIN_RATING`, `OUTREACH_TEST_COPY_TO`, `EMAIL_VERIFY_KEY`. What each one does and its default:
+`OUTREACH_MIN_REVIEWS`, `OUTREACH_MIN_RATING`, `OUTREACH_TEST_COPY_TO`, `EMAIL_VERIFY_KEY`, `VERIFALIA_USER`, `VERIFALIA_PASSWORD`. What each one does and its default:
 [DEVELOPMENT.md §4](DEVELOPMENT.md#4-configuration-reference).
 
 The routes (`/api/outreach`, `/api/campaigns…`, `/api/business-types…`) are in
