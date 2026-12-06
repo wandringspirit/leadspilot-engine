@@ -188,7 +188,9 @@ not to be emailed or its address doesn't work. A visitor can send 5 requests an 
 20; a hidden field catches simple bots.
 
 After changing the design, `python sites/build.py --rebuild` renders every site again without touching
-their dates. A new database table needs `wrangler d1 migrations apply leadspilot-visits --remote`, run in
+their dates. A site changed by hand (another language, a business across the border) gets `"custom": true` on
+its entry in `data/sites/sites.json`: it is then never rendered again, by `--rebuild` or by another search
+finding its business, and is uploaded as it is. A new database table needs `wrangler d1 migrations apply leadspilot-visits --remote`, run in
 `sites/worker`.
 
 ## 4. Uploading

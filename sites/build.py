@@ -16,6 +16,8 @@ was built, first emailed and so on (``sites/deploy.py`` works out from that how 
 - An address that isn't the business's own (a BBB or directory address) doesn't count, like in campaigns;
   neither does a shop that sells to the trade ("Roofing supply store").
 - A rating under 4.0, or one from fewer than 5 reviews, stays off the site: the page puts it in the hero.
+- A site made by hand (``"custom": true`` in ``sites.json``) is never rendered again, not by ``--rebuild``
+  and not when its business turns up in another search.
 """
 from __future__ import annotations
 
@@ -195,6 +197,14 @@ def pick_slug(name: str, city: str, place_id: str, email: str, manifest: dict, s
     raise RuntimeError(f"no free address for {name}")
 
 
+def hand_made(row: dict, manifest: dict) -> str:
+    """The slug of the business's site if it was made by hand (``"custom": true`` in ``sites.json``), else ""."""
+    email = (row.get("email") or "").strip().lower()
+    place_id = row.get("place_id") or ""
+    return next((slug for slug, site in manifest.items() if site.get("custom")
+                 and ((place_id and site.get("place_id") == place_id) or (email and site.get("email") == email))), "")
+
+
 def build_site(row: dict, search: tuple[str, str, dict | None, str], pack: dict, trade: str, manifest: dict,
                sites_dir: Path = SITES, *, job_id: str = "") -> tuple[str, str]:
     """Build one business's site from its search row; returns (slug, "") or ("", why it was left out).
@@ -202,6 +212,9 @@ def build_site(row: dict, search: tuple[str, str, dict | None, str], pack: dict,
     ``search`` is ``searched_city()`` of the search that found it. ``manifest`` gets the site's entry.
     """
     city, state, center, searched_country = search
+    made_by_hand = hand_made(row, manifest)
+    if made_by_hand:                                # its own files and entry stay as they are
+        return made_by_hand, ""
     if NOT_THE_TRADE.search(row.get("category") or ""):
         return "", f"a {row['category'].lower()}, not a business of the trade"
     if center and row.get("latitude") is not None:
@@ -272,6 +285,9 @@ def rebuild_all(manifest: dict, sites_dir: Path = SITES) -> tuple[list[str], lis
     ``sites.json``, so the panel can keep running. Returns (slugs rebuilt, lines saying which weren't and why)."""
     built, problems = [], []
     for slug, site in manifest.items():
+        if site.get("custom"):
+            problems.append(f"{slug}: made by hand, left as it is")
+            continue
         path = DATA / "jobs" / f"{site.get('job_id')}.json"
         if not path.is_file():
             problems.append(f"{slug}: its search {site.get('job_id')} is gone")

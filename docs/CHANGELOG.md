@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.31.2 – 2026-12-06
+
+### Added
+- A website made by hand stays as it is: `"custom": true` on its entry in `data/sites/sites.json` keeps
+  `python sites/build.py --rebuild`, and its business turning up in another search, from rendering it again.
+
 ## 1.31.1 – 2026-12-06
 
 ### Fixed

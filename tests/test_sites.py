@@ -135,6 +135,28 @@ def test_a_business_without_a_city_gets_the_searched_one(sites_dir):
     assert again == slug and manifest[slug]["city"] == "Katy"
 
 
+def test_a_site_made_by_hand_is_never_rendered_again(sites_dir, monkeypatch):
+    import sites.build as build
+    trade, pack = trade_pack("Roofer")
+    manifest: dict = {}
+    slug, _ = build_site(roofer_row(), searched_city("Houston", [{"state": "Texas"}]), pack, trade, manifest,
+                         sites_dir, job_id="job_1")
+    page = sites_dir / slug / "index.html"
+    page.write_text("<html lang=\"es-MX\">hecho a mano</html>", encoding="utf-8")
+    manifest[slug]["custom"] = True
+    before = json.loads(json.dumps(manifest))
+    # the same business found again, by its Google place or by its email
+    for row in (roofer_row(city="Katy", state="Texas"), roofer_row(place_id="p-new", city="Katy", state="Texas")):
+        again, why = build_site(row, searched_city("Houston", []), pack, trade, manifest, sites_dir, job_id="job_2")
+        assert (again, why) == (slug, "")
+    assert manifest == before and "hecho a mano" in page.read_text(encoding="utf-8")
+    # nor by --rebuild
+    monkeypatch.setattr(build, "DATA", sites_dir)
+    built, problems = build.rebuild_all(manifest, sites_dir)
+    assert built == [] and problems == [f"{slug}: made by hand, left as it is"]
+    assert "hecho a mano" in page.read_text(encoding="utf-8")
+
+
 def test_the_keep_link_carries_the_whole_name(sites_dir):
     trade, pack = trade_pack("Roofer")
     manifest: dict = {}
