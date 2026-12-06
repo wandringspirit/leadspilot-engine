@@ -45,7 +45,8 @@ Plumbers get the **Flow** design (`sites/designs/flow/`, "website B"): the Bold 
 through it –
 
 - the headline's coloured line drawn in outline and filling with moving water; ripples under the mouse
-  and where you tap on the hero photo; the line under the headline on frosted glass;
+  and where you tap on the hero photo; the line under the headline on frosted glass (on a phone the photo
+  is a band across the top and the words sit on the dark below it);
 - **"What's happening at your place?"** (the pack's `helper`): four problems, each with what to do in the
   next five minutes, a safety note, *Call* and *Book a visit* (which picks the problem in the quote form);
 - a **drip calculator** (`drip_calc`): drips a minute → gallons a year and showers' worth, from the EPA's
@@ -108,7 +109,9 @@ from Air with its own look (graphite and volt, Space Grotesk headings) –
 Sample: `python sites/render.py sites/trades/electrician.json sites/samples/electrician-denver.json`.
 
 The accent colour, headline and hero photo are picked from the pack by a hash of the business's name
-and city, so two roofers in one city don't get the same page.
+and city when a pack lists more than one. The Plumber pack lists one of each (pipe blue, "Your {city}
+plumber.", the plumber under a sink), so every plumber site has the same look; the Roofer pack has one
+hero photo.
 
 ## 2. Who gets a website (`sites/build.py`)
 

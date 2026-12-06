@@ -29,49 +29,19 @@
   },
   "accents": [
     {
-      "name": "aqua",
-      "accent": "#1EC8E8",
-      "accent_text": "#0A7287",
-      "accent_soft": "#D2F4FA"
-    },
-    {
       "name": "pipe blue",
       "accent": "#5B9BFF",
       "accent_text": "#1E56C4",
       "accent_soft": "#DCE8FF"
-    },
-    {
-      "name": "copper",
-      "accent": "#F08A4B",
-      "accent_text": "#A84E16",
-      "accent_soft": "#FDE4D3"
     }
   ],
   "headlines": [
     [
-      "Plumbing that",
-      "just works."
-    ],
-    [
       "Your {{ city }}",
       "plumber."
-    ],
-    [
-      "Leak today?",
-      "Call us now."
     ]
   ],
   "hero_photos": [
-    {
-      "src": "https://images.unsplash.com/photo-1521207418485-99c705420785",
-      "alt": "Water running from a kitchen faucet in a dark kitchen",
-      "pos": "40% 50%"
-    },
-    {
-      "src": "https://images.unsplash.com/photo-1652662700928-5a4685e87d64",
-      "alt": "Water falling from a shower head",
-      "pos": "50% 40%"
-    },
     {
       "src": "https://images.unsplash.com/photo-1676210134188-4c05dd172f89",
       "alt": "Plumber fixing the pipes under a sink",

@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.31.4 – 2026-12-06
+
+### Changed
+- Every plumber website has the same look: the photo of a plumber fixing the pipes under a sink, the blue
+  accent and the headline "Your {city} plumber.". They used to take turns between three photos, colours
+  and headlines.
+
 ## 1.31.3 – 2026-12-06
 
 ### Fixed

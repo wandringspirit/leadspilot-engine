@@ -197,6 +197,20 @@ def test_a_plumber_site_on_a_phone_gets_a_sharp_photo_band_above_the_words(sites
     assert ".hero { flex-direction: column;" in phone and "height: 46svh" in phone
 
 
+def test_every_plumber_site_has_the_same_photo_colour_and_headline(sites_dir):
+    trade, pack = trade_pack("Plumber")
+    manifest: dict = {}
+    pages = []
+    for name, city, state in (("Bayou Plumbing", "Houston", "Texas"), ("Ozark Drain Co", "Springfield", "Missouri")):
+        row = dict(rank=1, name=name, email=f"{name.split()[0].lower()}@gmail.com", city=city, state=state,
+                   category="Plumber", place_id=f"p-{name}", phone="(417) 555-0142")
+        slug, why = build_site(row, searched_city(city, [{"state": state}]), pack, trade, manifest, sites_dir)
+        pages.append((sites_dir / slug / "index.html").read_text(encoding="utf-8"))
+    for page, city in zip(pages, ("Houston", "Springfield")):
+        assert "photo-1676210134188-4c05dd172f89" in re.search(r'<img src="[^"]+"[^>]*fetchpriority="high"', page).group(0)
+        assert "--accent:#5B9BFF" in page and city in page and "plumber." in page
+
+
 def test_a_roofer_in_australia_gets_tiles_and_roof_space_not_shingles(sites_dir):
     trade, pack = trade_pack("Roofer")
     manifest: dict = {}
@@ -404,7 +418,7 @@ def test_plumbers_get_website_b_and_website_a_stays_renderable(tmp_path):
     assert html.count('role="tab"') == 4 and html.count('role="tabpanel"') == 4 and 'data-pick="water-heaters"' in html
     assert "data-calc-in" in html and ">1,500<" in html and ">88<" in html       # 30 drips a minute
     assert 'class="ring tank"' in html and "--lvl:10.1px" in html and html.count('class="wave"') == 7
-    assert "--wave:url(&quot;" not in html and "fill=%22%231EC8E8%22" in html     # the data URI is not escaped
+    assert "--wave:url(&quot;" not in html and "fill=%22%235B9BFF%22" in html     # the data URI is not escaped
     assert (tmp_path / "b" / "site.css").read_text(encoding="utf-8").count(".help-tab") > 3
 
 
