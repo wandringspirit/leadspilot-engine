@@ -13,7 +13,7 @@ import pytest
 
 from app.config import Settings
 from app.models import Job, JobStatus, PlaceRow
-from app.outreach.leads import email_problem, leads_from_jobs, search_city
+from app.outreach.leads import abroad_phone, email_problem, leads_from_jobs, search_city
 from app.outreach.mailbox import (MailAuthError, MailError, MailboxMessage, RecipientRefused, build_message,
                                   classify, imap_date, mail_password, mailbox_problems, own_addresses,
                                   parse_headers)
@@ -214,6 +214,25 @@ def test_leads_duplicates_and_taken():
     reasons = [o.reason for o in left_out]
     assert "emailed on 1 Sep 2026" in reasons
     assert reasons.count("found by two of the selected searches") == 6     # every place of the second job
+
+
+def test_businesses_across_the_border_are_left_out():
+    job = plumbers_job("San Diego, CA")
+    job.rows.append(PlaceRow(rank=7, name="Neptuno Equipos", email="neptuno@gmail.com", phone="663 212 1521",
+                             place_id="p7"))
+    leads, left_out = leads_from_jobs([job], taken={})
+    assert "Neptuno Equipos" not in [lead.name for lead in leads] and len(leads) == 3
+    reasons = {o.name: o.reason for o in left_out}
+    assert reasons["Neptuno Equipos"] == ("probably across the border: its phone 663 212 1521 isn't a US or "
+                                          "Canadian number")
+
+
+def test_abroad_phone():
+    assert abroad_phone("663 212 1521", "San Diego, CA") and abroad_phone("664 629 9584", "Winnipeg, MB, Canada")
+    assert not abroad_phone("(619) 555-0123", "San Diego, CA") and not abroad_phone("+1 (204) 775-9324", "Winnipeg")
+    assert not abroad_phone("", "San Diego, CA")                       # no phone: nothing to go on
+    assert not abroad_phone("(09) 123 4567", "Auckland, New Zealand")   # only US and Canadian searches
+    assert not abroad_phone("0412 345 678", "Perth, WA, Australia")
 
 
 def test_search_city():

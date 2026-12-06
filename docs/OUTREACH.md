@@ -34,6 +34,7 @@ is **left out**, and the campaign lists it with the reason, when it:
 | Reason | Why |
 | --- | --- |
 | `has a website (…)` | the emails say it has none |
+| `probably across the border: its phone … isn't a US or Canadian number` | a US or Canadian search found a business abroad – Google Maps around San Diego lists Tijuana businesses, and without an address their website would name the searched city (since 1.31.1) |
 | `no email` | nothing to send to |
 | `no address of its own: …` | only addresses that aren't the business's, such as a BBB staff address (`…@bbbemail.org`), a placeholder (`name@example.com`), or an address on a platform / directory domain |
 | `emailed on … (campaign “…”)` | on the contacted list |

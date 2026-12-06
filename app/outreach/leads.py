@@ -4,6 +4,8 @@ One lead per business (a place can have several rows, one per email). A
 business is left out when it
 
 * has a website of its own (the emails say it has none);
+* is across the border: a US or Canadian search whose business has a phone number that isn't
+  North American (Google Maps around San Diego lists Tijuana businesses, often without an address);
 * has no email, or only addresses that aren't its own - a BBB staff address
   (``…@bbbemail.org``), a placeholder (``name@example.com``) ...;
 * was emailed before, or is a lead of another campaign (``taken``);
@@ -15,13 +17,14 @@ The first usable address of a business is the one emailed. Pure functions
 """
 from __future__ import annotations
 
+import re
 from typing import Iterable, Mapping
 
 from app.enrichment.sitefinder import is_free_mail, is_third_party
 from app.models import Job, PlaceRow, split_places
 from app.outreach.models import Lead, LeftOut
 from app.outreach.templates import display_name
-from app.outreach.zones import zone_for
+from app.outreach.zones import country_of, zone_for
 from app.scraper.parsing import website_domain
 
 # Addresses in page templates, examples and error trackers - nobody reads them.
@@ -29,6 +32,17 @@ PLACEHOLDER_DOMAINS = frozenset({
     "example.com", "example.org", "example.net", "domain.com", "yourdomain.com", "yoursite.com",
     "email.address", "sentry.io", "wixpress.com", "sentry-next.wixpress.com",
 })
+
+
+# How Google Maps writes a US or Canadian number: "(619) 555-0123", sometimes with "+1 " before it. Other
+# countries' numbers come in their own format ("663 212 1521" in Tijuana).
+NORTH_AMERICAN_PHONE = re.compile(r"^(\+1 )?\(\d{3}\) \d{3}-\d{4}$")
+
+
+def abroad_phone(phone: str, city: str) -> bool:
+    """A US or Canadian search's business whose phone number is from another country."""
+    phone = (phone or "").strip()
+    return bool(phone) and country_of(city) in ("", "CA") and not NORTH_AMERICAN_PHONE.match(phone)
 
 
 def email_problem(email: str) -> str:
@@ -78,6 +92,11 @@ def leads_from_jobs(jobs: Iterable[Job], *, taken: Mapping[str, str]) -> tuple[l
             if first.website_type == "own":
                 left_out.append(LeftOut(name=first.name, reason=f"has a website ({website_domain(first.website)})"))
                 continue
+            city = search_city(job, first)
+            if abroad_phone(first.phone, city):
+                left_out.append(LeftOut(name=first.name, reason=f"probably across the border: its phone "
+                                                                f"{first.phone.strip()} isn't a US or Canadian number"))
+                continue
             emails = _unique(r.email for r in rows)
             if not emails:
                 left_out.append(LeftOut(name=first.name, reason="no email"))
@@ -99,7 +118,6 @@ def leads_from_jobs(jobs: Iterable[Job], *, taken: Mapping[str, str]) -> tuple[l
                 continue
             for e in usable:
                 addresses[e.lower()] = first.name
-            city = search_city(job, first)
             leads.append(Lead(
                 job_id=job.id, place_id=first.place_id, name=first.name, business=display_name(first.name),
                 email=usable[0], other_emails=usable[1:], city=city,

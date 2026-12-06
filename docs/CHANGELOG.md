@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.31.1 – 2026-12-06
+
+### Fixed
+- A US or Canadian search leaves out businesses whose phone number isn't North American: Google Maps around
+  San Diego lists Tijuana businesses, often without an address, and their websites said San Diego, CA.
+
 ## 1.31.0 – 2026-12-05
 
 ### Added
