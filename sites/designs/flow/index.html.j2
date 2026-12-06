@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="{{ hero.src | img(1400) }}" imagesrcset="{{ hero.src | srcset }}" imagesizes="100vw">
+<link rel="preload" as="image" href="{{ hero.src | img(1400) }}" imagesrcset="{{ hero.src | srcset }}" imagesizes="(max-width: 640px) 170vw, 100vw">
 <link rel="stylesheet" href="site.css">
 <script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.siteReady)document.documentElement.classList.remove("js")},4000)</script>
 <style>:root{--accent:{{ accent.accent }};--accent-text:{{ accent.accent_text }};--accent-soft:{{ accent.accent_soft }};--wave:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 14%22 preserveAspectRatio=%22none%22%3E%3Cpath fill=%22{{ accent.accent | replace("#", "%23") }}%22 d=%22M0 7Q20 0 40 7T80 7V14H0z%22/%3E%3C/svg%3E")}</style>
@@ -96,7 +96,7 @@
   <!-- HERO -->
   <section class="hero" data-hero>
     <div class="hero-media">
-      <img src="{{ hero.src | img(1400) }}" srcset="{{ hero.src | srcset }}" sizes="100vw" alt="{{ hero.alt }}" style="object-position:{{ hero.pos }}" width="2000" height="1250" fetchpriority="high">
+      <img src="{{ hero.src | img(1400) }}" srcset="{{ hero.src | srcset }}" sizes="(max-width: 640px) 170vw, 100vw" alt="{{ hero.alt }}" style="object-position:{{ hero.pos }}" width="2000" height="1250" fetchpriority="high">
     </div>
     <canvas class="rain" data-rain="{{ hero.rain | default(1) }}"{% if t.hero_fx is defined %} data-fx="{{ t.hero_fx }}"{% endif %} aria-hidden="true"></canvas>
     <div class="flash" data-flash aria-hidden="true"></div>

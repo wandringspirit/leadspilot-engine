@@ -183,6 +183,20 @@ def test_a_plumber_in_australia_gets_litres_its_state_and_a_dialable_number(site
     assert "Washington" not in page
 
 
+def test_a_plumber_site_on_a_phone_gets_a_sharp_photo_band_above_the_words(sites_dir):
+    trade, pack = trade_pack("Plumber")
+    manifest: dict = {}
+    row = dict(rank=1, name="Bayou Plumbing", email="bayouplumb@gmail.com", city="Houston", state="Texas",
+               category="Plumber", place_id="p-bayou-plumb", phone="(713) 555-0142")
+    slug, why = build_site(row, searched_city("Houston", [{"state": "Texas"}]), pack, trade, manifest, sites_dir)
+    page = (sites_dir / slug / "index.html").read_text(encoding="utf-8")
+    # a phone shows the photo wider than the screen, so it must ask for a copy that wide
+    assert why == "" and page.count('sizes="(max-width: 640px) 170vw, 100vw"') == 2
+    css = (sites_dir / slug / "site.css").read_text(encoding="utf-8")
+    phone = css[css.rindex("@media (max-width: 640px)"):]
+    assert ".hero { flex-direction: column;" in phone and "height: 46svh" in phone
+
+
 def test_a_roofer_in_australia_gets_tiles_and_roof_space_not_shingles(sites_dir):
     trade, pack = trade_pack("Roofer")
     manifest: dict = {}

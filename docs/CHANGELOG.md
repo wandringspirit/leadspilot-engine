@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.31.3 – 2026-12-06
+
+### Fixed
+- Plumber websites on a phone show the top photo as a sharp band across the top, framed as on a computer,
+  with the headline on the dark below it. Before, phones loaded a copy too small for the screen and cropped
+  it to a blurred close-up behind the words.
+
 ## 1.31.2 – 2026-12-06
 
 ### Added
