@@ -97,6 +97,13 @@ async def test_a_request_is_emailed_to_the_business_and_deleted(tmp_path):
     assert sent["To"] == "hill@gmail.com" and sent["Reply-To"] == "ann@x.com" and "Ann Lee" in sent["Subject"]
     assert "Phone: (214) 555-0101" in sent.get_content() and "https://sites.test/hill/" in sent.get_content()
     assert finished == [1]
+    assert "Language" not in sent.get_content()
+
+
+async def test_a_request_from_the_spanish_page_says_so(tmp_path):
+    requests, _, mailbox, _ = make(tmp_path, [request(lang="Spanish", details="Gotea el techo")])
+    await requests.sync()
+    assert "Language: Spanish" in mailbox.sent[0].get_content()
 
 
 @pytest.mark.parametrize("who", ["you", "copy"])

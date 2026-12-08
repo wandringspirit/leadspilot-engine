@@ -34,7 +34,7 @@ log = logging.getLogger(__name__)
 EVERY_S = 60
 TIMEOUT_S = 30
 LABELS = (("problem", "What they need"), ("details", "Details"), ("address", "Where"), ("when", "How soon"),
-          ("name", "Name"), ("phone", "Phone"), ("email", "Email"))
+          ("name", "Name"), ("phone", "Phone"), ("email", "Email"), ("lang", "Language"))
 #: what ``contacted.json`` says about a business that must not get this email
 NOT_EMAILED = {"unsubscribed", "bounced", "failed"}
 

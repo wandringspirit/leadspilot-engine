@@ -1,7 +1,7 @@
 {% set t = trade %}
 {% macro stars(r, cls="") %}<span class="stars {{ cls }}" style="--r:{{ r }}" aria-hidden="true"><span class="stars-row">{% for _ in range(5) %}<svg><use href="#i-star"/></svg>{% endfor %}</span><span class="stars-row stars-fill">{% for _ in range(5) %}<svg><use href="#i-star"/></svg>{% endfor %}</span></span>{% endmacro %}
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://images.unsplash.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400..700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="{{ hero.src | img(1400) }}" imagesrcset="{{ hero.src | srcset }}" imagesizes="100vw">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="{{ root }}site.css">
 <script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.siteReady)document.documentElement.classList.remove("js")},4000)</script>
 <style>:root{--accent:{{ accent.accent }};--accent-text:{{ accent.accent_text }};--accent-soft:{{ accent.accent_soft }}}</style>
 <script type="application/ld+json">
@@ -54,7 +54,7 @@
   {% if preview %}
   <div class="pv" role="region" aria-label="Website preview">
     <span class="pv-dot" aria-hidden="true"></span>
-    <p class="pv-msg"><span class="pv-long">Free preview of your new website. It goes offline in</span><span class="pv-short">Ends in</span></p>
+    <p class="pv-msg"><span class="pv-long" data-held="Your new website is being set up.">Free preview of your new website. It goes offline in</span><span class="pv-short" data-held="Being set up">Ends in</span></p>
     <p class="pv-timer" data-ends="{{ preview_ends }}" aria-live="off">
       <span><b data-u="d">7</b>d</span><span><b data-u="h">00</b>h</span><span><b data-u="m">00</b>m</span><span class="pv-s"><b data-u="s">00</b>s</span>
     </p>
@@ -77,7 +77,14 @@
       <div class="hd-cta">
         {% if phone %}<a class="hd-phone" href="{{ phone_href }}"><svg aria-hidden="true"><use href="#i-phone"/></svg>{{ phone }}</a>{% endif %}
         <a class="btn btn-accent btn-sm" href="#quote" data-magnetic>{{ t.nav_cta | default("Free inspection") }}</a>
-        <button class="burger" type="button" aria-expanded="false" aria-controls="menu" data-burger><span></span><span></span><span class="sr">Menu</span></button>
+        {% if languages %}<div class="lang">
+          <button class="lang-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="{{ 'Idioma: español' if lang == 'es' else 'Language: English' }}" data-lang-btn>{{ lang | upper }}</button>
+          <ul class="lang-menu" hidden data-lang-menu>
+            {% for l in languages %}<li><a href="{{ root or './' }}{% if l.code != 'en' %}{{ l.code }}/{% endif %}" lang="{{ l.code }}" hreflang="{{ l.code }}" data-lang-pick{% if l.code == lang %} aria-current="true"{% endif %}>{{ l.name }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}<button class="burger" type="button" aria-expanded="false" aria-controls="menu" data-burger><span></span><span></span><span class="sr">Menu</span></button>
       </div>
     </div>
   </header>
@@ -364,12 +371,12 @@
           <label class="field"><span>What do you need?</span>
             <select name="problem" required>
               <option value="">Choose one…</option>
-              {% for o in t.quote_options %}<option value="{{ o.label }}" data-val="{{ o.value }}">{{ o.label }}</option>
+              {% for o in t.quote_options %}<option value="{{ o.en | default(o.label) }}" data-val="{{ o.value }}">{{ o.label }}</option>
               {% endfor %}
             </select>
           </label>
           <label class="field"><span>How soon do you need us?</span>
-            <select name="when"><option>As soon as possible</option><option>This week</option><option>In the next month</option><option>Just planning ahead</option></select>
+            <select name="when"><option value="As soon as possible">As soon as possible</option><option value="This week">This week</option><option value="In the next month">In the next month</option><option value="Just planning ahead">Just planning ahead</option></select>
           </label>
           <label class="field field-wide"><span>Anything we should know? (optional)</span><textarea name="details" rows="3" maxlength="500"></textarea></label>
         </div>
@@ -383,7 +390,8 @@
           <h3>Thanks<span data-qf-name></span>. We've got it.</h3>
           <p>{{ business }} will call you back shortly to set a time.{% if phone %} Can't wait? Call <a href="{{ phone_href }}">{{ phone }}</a>.{% endif %}</p>
         </div>
-      </form>
+      {% if lang != "en" %}<input type="hidden" name="lang" value="{{ lang }}">{% endif %}
+        </form>
     </div>
   </section>
 
@@ -440,6 +448,6 @@
   <a class="btn btn-glass" href="#quote">{{ t.mbar_cta | default("Free quote") }}</a>
 </div>
 
-<script src="site.js" defer></script>
+<script src="{{ root }}site.js" defer></script>
 </body>
 </html>

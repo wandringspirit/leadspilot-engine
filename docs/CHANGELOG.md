@@ -3,6 +3,17 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.32.0 – 2026-12-08
+
+### Added
+- US roofer and plumber websites have a Spanish page at `/<slug>/es/`. A round EN / ES button in the
+  header switches between the two pages, and the English page still opens first. The Spanish uses *usted*
+  and US Latino words; it comes from `sites/lang/es.json` through `sites/i18n.py`.
+- Sites in Canada, Australia and New Zealand stay English only.
+- A quote request from the Spanish page reads in English for the business, with *Language: Spanish*.
+- Moving between a site's two languages is not counted as another visit.
+- A site on hold says it is being set up in the page's own language.
+
 ## 1.31.4 – 2026-12-06
 
 ### Changed

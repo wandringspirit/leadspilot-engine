@@ -69,6 +69,7 @@ app/
     icon.ico                          the desktop shortcut's icon
 sites/                 preview websites (docs/SITES.md)
   render.py            one business's website: design + trade pack + its details
+  i18n.py, lang/       its Spanish page (/es/): the catalog sites/lang/es.json and how it's applied
   build.py             a search's / campaign's websites, data/sites/sites.json
   deploy.py            online at sites.leadspilot.co (wrangler), how long each stays up
   designs/, trades/    page templates; words, photos and colours per trade

@@ -139,6 +139,29 @@ what the photos show, and US and Canadian sites are unchanged. There is no town
 list outside the US, so the service-area map shows the business's own town. Quebec is left out of the
 autopilot's places (French-speaking).
 
+**Spanish** (since 1.32.0): a pack with `"languages": ["en", "es"]` (Roofer and Plumber) gives every **US**
+site a Spanish page at `/<slug>/es/`; sites in Canada, Australia and New Zealand stay English only. The
+English page still opens first: there is no redirect by browser language or location, only a round
+**EN / ES** button in the header with a menu (English / Español). `sites/render.py: render_lead` renders
+the page once per language. The Spanish page shares the site's photos, `site.css` and `site.js` (`../`).
+Everything is translated from one catalog, `sites/lang/es.json`, by `sites/i18n.py`:
+
+- the pack's words before `{{ city }}` and the rest are filled in (`"text"`, matched as written in the pack);
+- the page's own words after it is rendered (between tags, and `alt`, `aria-label`, `placeholder`,
+  `title`, `content`, `data-held`);
+- `"patterns"` (a regular expression and its replacement) for text with a name, a city or a number in it,
+  such as *Call (214) 555-0187* or *Why Summit Ridge*;
+- the few words `site.js` writes (the ended countdown, form errors) in both languages.
+
+It uses *usted* and US Latino words: techador, tejas, canaletas, plomero, calentador de agua. A text with no
+translation stays English: `tests/test_spanish.py` renders the samples in both languages and fails on any
+text the two pages share except names, cities and distances. After changing a pack's or a design's words,
+add their Spanish to the catalog.
+
+A quote request from the Spanish page sends the same English answers for the dropdowns, so the business reads
+them in English. Only what the visitor typed is in Spanish, and the email to the business adds
+*Language: Spanish*. Moving between a site's two languages is not counted as another visit.
+
 ## 3. How long a website is online (`sites/deploy.py`)
 
 The latest of these decides:
@@ -158,7 +181,8 @@ tomorrow*.
 
 The Worker (`sites/worker/src/index.js`) reads each site's end date from `_status.json`, uploaded with
 the sites (never served): an ended site shows *This preview has ended* (`410`); a site on hold shows
-*Your new website is being set up* instead of the countdown. Every page is `noindex`.
+*Your new website is being set up* instead of the countdown, in the page's language: the page carries the
+words in `data-held`. Every page is `noindex`.
 
 ## The quote form
 

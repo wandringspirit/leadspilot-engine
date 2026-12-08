@@ -12,6 +12,9 @@
  * city and country. The panel reads them with GET /_visits (VISITS_KEY as a bearer token) - the answer also
  * holds the panel's own hash and country, so its own visits are told apart (app/outreach/visits.py).
  *
+ * A site's Spanish page is /<slug>/es/: the same site, the same countdown; a request sent from it says
+ * "Language: Spanish", and moving between its languages is not counted as another visit.
+ *
  * The quote form posts to /_q. A real request goes straight to the business: the Worker posts it to the
  * Make.com webhook (the MAKE_WEBHOOK secret), whose scenario emails it to the address in _status.json ("to")
  * and answers "sent". Anything else - a test (?copy, or sent from OWNER_COUNTRY), a business that must not be
@@ -23,12 +26,13 @@
 const HOME = "https://leadspilot.co/";
 const TAPS = new Set(["seen", "call", "email", "keep"]);
 const PAGE_SIZE = 1000;
-const QUOTE_FIELDS = { problem: 100, details: 500, address: 200, when: 40, name: 100, phone: 30, email: 120 };
+const QUOTE_FIELDS = { problem: 100, details: 500, address: 200, when: 40, name: 100, phone: 30, email: 120, lang: 5 };
+const LANGUAGES = { es: "Spanish" };   // a request sent from the site's Spanish page says so
 const QUOTES_PER_VISITOR = 5;   // an hour
 const QUOTES_PER_SITE = 20;     // an hour
 const NOT_SAVED = "Your request didn't go through.";
 const QUOTE_LABELS = [["problem", "What they need"], ["details", "Details"], ["address", "Where"], ["when", "How soon"],
-                      ["name", "Name"], ["phone", "Phone"], ["email", "Email"]];
+                      ["name", "Name"], ["phone", "Phone"], ["email", "Email"], ["lang", "Language"]];
 const MAKE_TIMEOUT_MS = 10000;
 
 export default {
@@ -56,14 +60,15 @@ export default {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     if (!(response.headers.get("Content-Type") || "").includes("text/html")) return response;
     response.headers.set("Cache-Control", "no-store");      // the countdown and the hold can change any day
-    if (request.method === "GET" && asset.ok) record(ctx, env, request, slug, "view", copy);
+    if (request.method === "GET" && asset.ok && !fromItself(request, url, slug)) record(ctx, env, request, slug, "view", copy);
 
     const rewriter = new HTMLRewriter();
     if (site.hold) {
       rewriter
         .on(".pv-timer", { element: (el) => el.remove() })
-        .on(".pv-long", { element: (el) => el.setInnerContent("Your new website is being set up.") })
-        .on(".pv-short", { element: (el) => el.setInnerContent("Being set up") });
+        // the page carries the words in its own language (data-held); older pages get the English ones
+        .on(".pv-long", { element: (el) => el.setInnerContent(el.getAttribute("data-held") || "Your new website is being set up.") })
+        .on(".pv-short", { element: (el) => el.setInnerContent(el.getAttribute("data-held") || "Being set up") });
     } else {
       rewriter.on("[data-ends]", { element: (el) => el.setAttribute("data-ends", site.expires) });
     }
@@ -71,6 +76,16 @@ export default {
     return rewriter.transform(response);
   },
 };
+
+// A page opened from the same site (English to Spanish and back) is not another visit.
+function fromItself(request, url, slug) {
+  try {
+    const from = new URL(request.headers.get("Referer") || "");
+    return from.origin === url.origin && decodeURIComponent(from.pathname.split("/")[1] || "") === slug;
+  } catch {
+    return false;
+  }
+}
 
 async function statusOf(env, url) {
   const response = await env.ASSETS.fetch(new URL("/_status.json", url));
@@ -167,6 +182,7 @@ async function quote(request, env, url) {
     fields[name] = String(data[name] ?? "").replace(/\s+/g, " ").trim().slice(0, longest);
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fields.email)) fields.email = "";
+  fields.lang = LANGUAGES[fields.lang] || "";
   if (!fields.name || fields.phone.replace(/\D/g, "").length < 10) {
     return Response.json({ error: NOT_SAVED }, { status: 400 });
   }

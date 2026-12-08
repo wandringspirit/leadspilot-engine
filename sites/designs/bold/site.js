@@ -1,5 +1,6 @@
 /* "Bold" design: everything that moves. No libraries; every effect checks reduced motion. */
 (() => {
+  const ES = (document.documentElement.lang || "").toLowerCase().startsWith("es");   // the Spanish page (es/)
   const root = document.documentElement;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -20,8 +21,8 @@
       let left = Math.max(0, Math.floor((ends - Date.now()) / 1000));
       if (!left) {
         timer.closest(".pv").classList.add("is-over");
-        $(".pv-long").textContent = "This preview has ended.";
-        $(".pv-short").textContent = "Ended";
+        $(".pv-long").textContent = ES ? "Esta vista previa terminó." : "This preview has ended.";
+        $(".pv-short").textContent = ES ? "Terminó" : "Ended";
         return;
       }
       units.d.textContent = Math.floor(left / 86400);
@@ -338,9 +339,10 @@
         f.setAttribute("aria-invalid", String(bad));
         if (bad && !first) {
           first = f;
-          message = f === need ? "Please choose what you need."
-            : f.type === "tel" ? "Please enter a 10-digit phone number."
-            : `Please fill in "${f.labels[0].firstElementChild.textContent}".`;
+          const label = f.labels[0].firstElementChild.textContent;
+          message = f === need ? (ES ? "Elija lo que necesita." : "Please choose what you need.")
+            : f.type === "tel" ? (ES ? "Escriba un teléfono de 10 dígitos." : "Please enter a 10-digit phone number.")
+            : ES ? `Llene "${label}".` : `Please fill in "${label}".`;
         }
       }
       if (first) first.focus();
@@ -367,7 +369,8 @@
         next.disabled = false;
         if (!sent) {                                     // never thank someone whose request went nowhere
           const phone = form.dataset.phone;
-          err.textContent = phone ? `That didn't go through. Please call ${phone}.` : "That didn't go through. Please try again.";
+          err.textContent = ES ? (phone ? `No se pudo enviar. Llame al ${phone}.` : "No se pudo enviar. Inténtelo de nuevo.")
+            : phone ? `That didn't go through. Please call ${phone}.` : "That didn't go through. Please try again.";
           err.hidden = false;
           return;
         }
@@ -398,6 +401,19 @@
         }
       });
     });
+  }
+
+  /* ---- language: the dropdown. A page always opens in its own language; the other only when picked ---- */
+  const langBtn = $("[data-lang-btn]"), langMenu = $("[data-lang-menu]");
+  if (langBtn && langMenu) {
+    const show = (open) => { langMenu.hidden = !open; langBtn.setAttribute("aria-expanded", String(open)); };
+    langBtn.addEventListener("click", (e) => { e.stopPropagation(); show(langMenu.hidden); });
+    document.addEventListener("click", (e) => { if (!langMenu.hidden && !langMenu.contains(e.target)) show(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !langMenu.hidden) { show(false); langBtn.focus(); } });
+    $$("[data-lang-pick]", langMenu).forEach((a) => a.addEventListener("click", (e) => {
+      if (a.hasAttribute("aria-current")) { e.preventDefault(); show(false); return; }
+      a.href = a.getAttribute("href") + location.search + location.hash;
+    }));
   }
 
   onScroll();

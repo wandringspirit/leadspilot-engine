@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
 from app.outreach.templates import display_name  # noqa: E402
 from app.scraper.parsing import AU_STATES, CA_PROVINCES  # noqa: E402
+from sites import i18n  # noqa: E402
 
 STATES = {
     "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California",
@@ -70,6 +71,7 @@ class Images:
 
     def __init__(self) -> None:
         self.wanted: set[tuple[str, int]] = set()
+        self.prefix = ""            # "../" while a page in a language folder (``es/``) is rendered
 
     @staticmethod
     def name(src: str, w: int) -> str:
@@ -79,7 +81,7 @@ class Images:
     def img(self, src: str, w: int, h: int | None = None) -> str:
         if src.startswith("assets/"):
             self.wanted.add((src, w))
-            return self.name(src, w)
+            return self.prefix + self.name(src, w)
         return f"{src}?auto=format&fit=crop&w={w}" + (f"&h={h}" if h else "") + "&q=70"
 
     def srcset(self, src: str, widths=(640, 960, 1400, 2000)) -> str:
@@ -269,16 +271,40 @@ def render(pack_path: Path, lead_path: Path, out: Path, *, variant=None, preview
 
 
 def render_lead(pack: dict, lead: dict, out: Path, *, variant=None, preview=True, ends=None) -> Path:
-    """Write one business's site into ``out``: ``index.html``, ``site.css``, ``site.js`` and its photos."""
+    """Write one business's site into ``out``: ``index.html``, ``site.css``, ``site.js`` and its photos.
+
+    A pack with ``"languages": ["en", "es"]`` also gets each other language in its own folder
+    (``out/es/index.html``), translated by ``sites/i18n.py``; its photos and files stay in ``out``.
+    """
     design = ROOT / "designs" / pack["design"]
     env = Environment(loader=FileSystemLoader(design), autoescape=True, undefined=StrictUndefined,
                       trim_blocks=True, lstrip_blocks=True)
     images = Images()
     env.filters.update(img=images.img, srcset=images.srcset)
     ends = ends or (datetime.now(timezone.utc) + timedelta(days=7))
-    ctx = context(pack, lead, variant=variant, preview=preview, ends=ends)
+    # Spanish is for US customers; a site elsewhere (Canada, Australia, New Zealand) stays English only
+    us = (lead.get("country") or "US").upper() == "US"
+    wanted = (pack.get("languages") or ["en"]) if us else ["en"]
+    languages = [lang for lang in wanted if lang in i18n.NAMES]
+    if "en" not in languages:
+        languages.insert(0, "en")
+    switch = [{"code": lang, "name": i18n.NAMES[lang]} for lang in languages] if len(languages) > 1 else []
     out.mkdir(parents=True, exist_ok=True)
-    (out / "index.html").write_text(env.get_template("index.html.j2").render(ctx), encoding="utf-8")
+    for lang in languages:
+        here = out if lang == "en" else out / lang
+        images.prefix = "" if lang == "en" else "../"
+        cat = None if lang == "en" else i18n.catalog(lang)
+        ctx = context(pack if cat is None else i18n.translate_pack(pack, cat), lead,
+                      variant=variant, preview=preview, ends=ends)
+        ctx.update(lang=lang, root=images.prefix, languages=switch)
+        page = env.get_template("index.html.j2").render(ctx)
+        if cat is not None:
+            page = i18n.translate_html(page, cat)
+        here.mkdir(parents=True, exist_ok=True)
+        (here / "index.html").write_text(page, encoding="utf-8")
+    for stale in (d for d in out.iterdir() if d.is_dir() and d.name in i18n.NAMES and d.name not in languages):
+        shutil.rmtree(stale)                         # a language the pack no longer has
+    images.prefix = ""
     for asset in ("site.css", "site.js"):
         shutil.copyfile(design / asset, out / asset)
     images.write(out)

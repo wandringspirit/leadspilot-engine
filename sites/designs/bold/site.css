@@ -636,3 +636,32 @@ details[open] .pm::after { transform: rotate(0); }
 @keyframes hx-drip { 0% { opacity: 0; transform: translateY(0) scale(.4); } 30% { opacity: 1; transform: translateY(0) scale(1); } 80% { opacity: 1; transform: translateY(36px) scale(.9, 1.2); } 100% { opacity: 0; transform: translateY(40px) scale(1.4, .4); } }
 @keyframes hx-flame { from { transform: scale(.85, .8); opacity: .8; } to { transform: scale(1.05, 1.15); opacity: 1; } }
 @media (max-width: 640px) { .xp-legend { top: 10px; left: 10px; font-size: 11px; } .xp-legend li { padding: 4px 8px; } .is-drawn .xp-hint { display: none; } }
+
+/* the language dropdown (English / Español) */
+.lang { position: relative; }
+.lang-btn { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 14px 0 12px; border: 0; border-radius: 999px;
+  background: rgba(255,255,255,.12); color: #fff; font: 700 14px/1 var(--font-body, system-ui); letter-spacing: .04em; cursor: pointer; }
+.lang-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.lang-btn .car { width: 10px; height: 10px; stroke-width: 2.4; transition: transform .25s; }
+.lang-btn[aria-expanded="true"] .car { transform: rotate(180deg); }
+.lang-menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 170px; padding: 6px; margin: 0; list-style: none; border-radius: 16px;
+  background: #fff; color: #0a1120; box-shadow: 0 24px 48px -16px rgba(0,0,0,.55); z-index: 60; }
+.lang-menu[hidden] { display: none; }
+.lang-menu a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border-radius: 10px;
+  text-decoration: none; font-weight: 600; }
+.lang-menu a:hover { background: rgba(10,17,32,.06); }
+.lang-menu a[aria-current] { color: var(--accent-ink, #0a1120); }
+.lang-menu a[aria-current]::after { content: "\2713"; color: var(--accent); font-weight: 800; }
+.lang-menu small { color: rgba(10,17,32,.55); font-weight: 600; margin-left: 6px; }
+
+/* the language button: round everywhere, so the business's name keeps its room */
+.lang-btn { width: 46px; padding: 0; justify-content: center; }
+
+/* the Spanish menu words are longer: they stay on one line, and the menu button takes over sooner */
+html[lang="es"] .nav a, html[lang="es"] .hd-phone { white-space: nowrap; }
+html[lang="es"] .hd-in { max-width: 1400px; }
+@media (max-width: 1520px) {
+  html[lang="es"] .nav { display: none; }
+  html[lang="es"] .hd-cta { margin-left: auto; }
+  html[lang="es"] .burger { display: block; }
+}

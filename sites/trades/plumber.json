@@ -1,4 +1,5 @@
 {
+  "languages": ["en", "es"],
   "trade": "plumber",
   "design": "flow",
   "label": "Plumbing",
