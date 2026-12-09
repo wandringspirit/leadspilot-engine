@@ -171,9 +171,13 @@ def build_message(*, sender: str, to: str, subject: str, body: str, message_id: 
 # Reading what arrived
 # --------------------------------------------------------------------------
 _JUST_NO = {"no", "nope", "nah", "stop", "remove", "unsubscribe"}
-_DECLINES = re.compile(r"\b(not interested|no thanks|no thank you|no thx|unsubscribe|remove me|stop emailing|"
+# A first line that says no on its own, once its punctuation is gone: "Pass.", "I'll pass, thanks", "We're good!"
+_NO_LINE = re.compile(r"((i'?ll|we'?ll|i will|we will) )?pass|(we'?re|we are|i'?m|i am) (good|all set|fine)"
+                      r"|no (thanks|thank you|thx)( anyway| though)?")
+_THANKS = re.compile(r"( (thanks|thank you|thx)( anyway| though| so much)?)+$")
+_DECLINES = re.compile(r"\b(not interested|no,? (thanks|thank you|thx)(?! for)|unsubscribe|remove me|stop emailing|"
                        r"don'?t (email|contact|need|want)|do not (email|contact|need|want)|not looking|not needed|"
-                       r"already have)\b")
+                       r"already have|not at this time|not for (us|me))\b")
 
 
 def written_part(text: str) -> list[str]:
@@ -193,7 +197,9 @@ def declined(text: str) -> bool:
     lines = [line.lower() for line in written_part(text.replace("\u2019", "'"))]
     if not lines:
         return False
-    return lines[0].strip(" .,!?") in _JUST_NO or bool(_DECLINES.search(" ".join(lines)))
+    first = " ".join(re.sub(r"[^\w' ]", " ", lines[0]).split())
+    return (first in _JUST_NO or bool(_NO_LINE.fullmatch(_THANKS.sub("", first)))
+            or bool(_DECLINES.search(" ".join(lines))))
 
 
 def reply_text(raw: bytes) -> str:

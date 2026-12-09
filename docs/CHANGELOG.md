@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.32.1 – 2026-12-09
+
+### Changed
+- More replies count as a no, so the website comes down on its usual date instead of being put on hold:
+  *No, thanks* and *No, thank you* (with a comma), *Not at this time*, *Not for us* / *Not for me*, and a
+  first line that is only *Pass* / *I'll pass*, *We're good* or *We're all set* (thanks allowed after it).
+  *I'll pass this to the owner*, *We're good with that* and *No, thanks for asking* still count as replies.
+
 ## 1.32.0 – 2026-12-08
 
 ### Added

@@ -15,14 +15,17 @@ from tests.test_outreach import make_manager
 
 @pytest.mark.parametrize("text", ["No", "no.", "NO\n\nSent from my iPhone", "Nope!", "not interested, thanks",
                                   "No thanks", "We don\u2019t need a website", "please remove me",
-                                  "We already have a website\n> Hi,"])
+                                  "We already have a website\n> Hi,", "No, thanks", "No, thank you.", "Not at this time",
+                                  "Pass", "I'll pass, thanks!", "We\u2019re good", "We're all set, thank you",
+                                  "Thanks but it's not for us", "Not for me"])
 def test_replies_that_say_no(text):
     assert declined(text)
 
 
 @pytest.mark.parametrize("text", ["", "I like it. What does it take to own this?", "No problem, send it over",
                                   "Yes\n\nOn Thu, Piyush wrote:\n> Reply no and I won't write again\n> not interested",
-                                  "How much?"])
+                                  "How much?", "I'll pass this to the owner", "We're good with that, send it",
+                                  "Passing it to my husband", "No, thanks for asking! Send it over"])
 def test_replies_that_dont(text):
     assert not declined(text)
 
