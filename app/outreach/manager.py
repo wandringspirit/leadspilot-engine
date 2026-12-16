@@ -66,7 +66,8 @@ from app.outreach.sites import SiteService
 from app.outreach.zones import ZONE_NAMES, lead_zone, zone_name
 from app.outreach.visits import Visits, place
 from app.outreach.templates import (DEFAULT_BUSINESS_TYPES, DEFAULT_FOOTER, PLACEHOLDERS, SITE_FOOTER, SITE_STEPS,
-                                    compose, lead_values, links_site, missing_fields, template_errors, used_fields)
+                                    compose, lead_values, links_site, missing_fields, site_days_left, template_errors,
+                                    used_fields)
 
 log = logging.getLogger(__name__)
 
@@ -1147,8 +1148,8 @@ class OutreachManager:
             self.sites.record(lead.site, "first_email_at", now)
         if links_site(campaign, lead, step):
             self.sites.record(lead.site, "link_sent_at", now)
-            if step == len(campaign.steps_of(lead)):          # it says the website comes down tomorrow
-                self.sites.record(lead.site, "last_email_at", now)
+            if step == len(campaign.steps_of(lead)):          # it says when the website comes down
+                self.sites.record(lead.site, "last_email_at", now, days=site_days_left(campaign, lead, step))
 
     def _after_send(self, now: datetime) -> None:
         low, high = sorted((max(0, self.cfg.OUTREACH_MIN_GAP_S), max(0, self.cfg.OUTREACH_MAX_GAP_S)))

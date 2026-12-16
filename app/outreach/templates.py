@@ -74,15 +74,8 @@ DEFAULT_STEPS: list[dict] = [
     },
 ]
 
-# The last site email's P.S.: the paid service, at the founding price on leadspilot.co (#founding-offer).
-# Any trade gets these emails, so the wording fits any trade; a type can say it its own way in the panel
-# (the Roofer's: "until you're off the roof", the Plumber's: "while you're under a sink").
-FOUNDING_PS = ("\n\nP.S. Once quote requests start coming in through the site, I can also set up an instant reply "
-               "and follow-ups for each one, so no customer waits while you're out on a job. Founding price: "
-               "$99 a month, no setup fee. leadspilot.co/#founding-offer")
-
-# For businesses that get a preview website: the link in the first email. The website comes down a
-# couple of days after the last email (sites/deploy.py: ends_at) - which says so.
+# For businesses that get a preview website: the link in the first email. The second
+# email is the last: it says the website comes down in a week, and it does (``site_days_left``).
 SITE_STEPS: list[dict] = [
     {
         "day": 0,
@@ -102,17 +95,8 @@ SITE_STEPS: list[dict] = [
         "body": (
             "Hi, just checking you saw the site I made for {Business}: {Website}\n\n"
             "Happy to change anything: photos, services, phone number.\n\n"
+            "If you'd like to keep it, just reply \"yes\". It's free. If not, the preview comes down in a week.\n\n"
             "{SenderName}[[\n{SenderCompany}]]"
-        ),
-    },
-    {
-        "day": 6,
-        "subject": "",
-        "body": (
-            "Hi, the preview of {Business}'s website comes down tomorrow. If you'd like to keep it, "
-            "just reply \"yes\".\n\n"
-            "{Website}\n\n"
-            "{SenderName}[[\n{SenderCompany}]]" + FOUNDING_PS
         ),
     },
 ]
@@ -138,17 +122,8 @@ SITE_STEPS_ASK_FIRST: list[dict] = [
         "body": (
             "Hi, in case it's easier to just look, here's the website I made for {Business}: {Website}\n\n"
             "Happy to change anything: photos, services, phone number.\n\n"
+            "If you'd like to keep it, just reply \"yes\". It's free. If not, the preview comes down in a week.\n\n"
             "{SenderName}[[\n{SenderCompany}]]"
-        ),
-    },
-    {
-        "day": 6,
-        "subject": "",
-        "body": (
-            "Hi, the preview of {Business}'s website comes down tomorrow. If you'd like to keep it, "
-            "just reply \"yes\".\n\n"
-            "{Website}\n\n"
-            "{SenderName}[[\n{SenderCompany}]]" + FOUNDING_PS
         ),
     },
 ]
@@ -282,6 +257,12 @@ def compose(campaign: "Campaign", lead: "Lead", step: int, cfg: "Settings") -> t
     body = render(template.body, values)
     footer = render(campaign.footer, values)
     return subject, (f"{body}\n\n{footer}" if footer else body)
+
+
+def site_days_left(campaign: "Campaign", lead: "Lead", step: int) -> int:
+    """How long the website stays online after the last email, email ``step``: until the day after "tomorrow"
+    when it says so, else the week that ``SITE_STEPS`` promise."""
+    return 2 if "tomorrow" in campaign.steps_of(lead)[step - 1].body.lower() else 7
 
 
 def links_site(campaign: "Campaign", lead: "Lead", step: int) -> bool:

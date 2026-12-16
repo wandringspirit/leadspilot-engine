@@ -171,13 +171,12 @@ The latest of these decides:
 | it was built (no email yet) | 30 days | |
 | a first email without the link | 21 days | older emails offered to send the link later |
 | the first email with the link (`{Website}`) | 14 days | room for follow-ups that go out late (weekends, the daily limit) |
-| the last email, when the emails link the site | 2 days | it says the preview "comes down tomorrow" |
+| the last email, when the emails link the site | 7 days | it says the preview "comes down in a week" (2 days when the email says *tomorrow*, as the third email did until 1.33.0) |
 | the business replied | 30 days | it stays up while you talk |
 | on hold | until the hold is lifted | set by itself when the business replies, unless the reply says no; the *Put on hold* / *Lift the hold* button under its website link in a campaign does it by hand |
 
 The Roofer emails (a business type with a design starts with them, `SITE_STEPS` in
-`app/outreach/templates.py`) link the site in all three: day 0, day 3, and day 6 - *comes down
-tomorrow*.
+`app/outreach/templates.py`) link the site in both: day 0, and day 3 - *comes down in a week*.
 
 The Worker (`sites/worker/src/index.js`) reads each site's end date from `_status.json`, uploaded with
 the sites (never served): an ended site shows *This preview has ended* (`410`); a site on hold shows

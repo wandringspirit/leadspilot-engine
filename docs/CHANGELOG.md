@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.33.0 – 2026-12-17
+
+### Changed
+- The website emails are two instead of three: the first, and one follow-up on day 3 that says the preview
+  comes down in a week. The third email brought almost no replies and took more than a quarter of the emails
+  a day, which now go to new businesses. The P.S. about the founding price went with it.
+- A website stays online for 7 days after the last email, as that email says; 2 days when the email says
+  *tomorrow*, like the third email of the campaigns that still send it.
+- The emails of existing business types and campaigns stay as they are until you change them.
+
 ## 1.32.1 – 2026-12-09
 
 ### Changed

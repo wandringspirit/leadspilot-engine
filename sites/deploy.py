@@ -14,7 +14,8 @@ date, whether it is on hold, and where its quote requests go (``deliver_to``) - 
 every request and never serves. Files that didn't change aren't uploaded again.
 
 How long a site stays online (``ends_at``), from the latest thing that happened: 30 days after the
-business replied; 2 days after the last email, which links the site and says it comes down tomorrow;
+business replied; 7 days after the last email, which links the site and says it comes down in a week
+(``last_email_days``: 2 when the email says tomorrow, as the last email did until 1.33.0);
 14 days after the first email with the link (room for the follow-ups to be late); 21 days after a first
 email without it; else 30 days after it was built. A site on hold - the business wants to keep it - stays
 until the hold is lifted.
@@ -46,7 +47,7 @@ WORKER = ROOT / "worker"
 WRANGLER = WORKER / "node_modules" / "wrangler" / "bin" / "wrangler.js"
 WRANGLER_HOME = ROOT.parent / "data" / "wrangler"       # this project's own Cloudflare login
 REPLY_DAYS = 30
-LAST_EMAIL_DAYS = 2
+LAST_EMAIL_DAYS = 2             # for the last emails before 1.33.0; later ones write down last_email_days
 LINK_DAYS = 14
 EMAIL_DAYS = 21
 UNUSED_DAYS = 30
@@ -56,8 +57,8 @@ def ends_at(site: dict) -> datetime | None:
     """When a site goes offline; None while it is on hold."""
     if site.get("hold"):
         return None
-    for key, days in (("replied_at", REPLY_DAYS), ("last_email_at", LAST_EMAIL_DAYS), ("link_sent_at", LINK_DAYS),
-                      ("first_email_at", EMAIL_DAYS), ("built_at", UNUSED_DAYS)):
+    for key, days in (("replied_at", REPLY_DAYS), ("last_email_at", site.get("last_email_days", LAST_EMAIL_DAYS)),
+                      ("link_sent_at", LINK_DAYS), ("first_email_at", EMAIL_DAYS), ("built_at", UNUSED_DAYS)):
         if site.get(key):
             return datetime.fromisoformat(site[key]) + timedelta(days=days)
     return None

@@ -93,7 +93,7 @@ same way the server does, and the server checks them again on *Save*.
 `{"steps_b": [...]}`; `[]` ends the test). The businesses then take turns at their first email: each
 gets **A** (`steps`) or **B** (`steps_b`), whichever fewer businesses have had so far across all
 campaigns, and keeps it for its follow-ups (`variant` on the lead). The activity log says
-*email 1 of 3 (version B)*, and the results file has a **Version** column. Businesses emailed before
+*email 1 of 2 (version B)*, and the results file has a **Version** column. Businesses emailed before
 the test started stay on A. `SITE_STEPS_ASK_FIRST` in `templates.py` is the website emails' B: no
 link in the first email - it asks *Can I send you the link?* - and the link in the second.
 

@@ -130,7 +130,8 @@ page can remove it too.
 
 A **business type** connects everything: what the search form types into Google Maps, the
 Drive folder, and the emails a campaign for these businesses starts with. The crawler starts
-with 17 (Roofer, Plumber, HVAC …), all with the same three emails.
+with 17 (Roofer, Plumber, HVAC …), all with the same emails: two for a
+type with a website design (Roofer, Plumber …), three for the others.
 
 For each type you will use (*Outreach › Business types*, click one):
 

@@ -123,12 +123,13 @@ class SiteService:
         log.info("Built %d preview website(s) for %s, %d left out", built, business_type, len(results) - built)
         return results
 
-    def record(self, slug: str, event: str, at: datetime) -> None:
+    def record(self, slug: str, event: str, at: datetime, *, days: int | None = None) -> None:
         """Write down the first time ``event`` happened to a site - how long it stays online follows from it
-        (``sites/deploy.py``: ``ends_at``) - and upload soon, for the new end date."""
+        (``sites/deploy.py``: ``ends_at``) - and upload soon, for the new end date. ``days``: how long the last
+        email says the site stays up."""
         if event not in EVENTS:
             raise ValueError(f"unknown site event {event!r}")
-        if self._update(slug, event, at):
+        if self._update(slug, event, at, days):
             self.request_upload()
 
     def set_hold(self, slug: str, hold: bool) -> bool:
@@ -145,13 +146,15 @@ class SiteService:
         self.request_upload()
         return True
 
-    def _update(self, slug: str, field: str, at: datetime) -> bool:
+    def _update(self, slug: str, field: str, at: datetime, days: int | None = None) -> bool:
         from sites.build import load_manifest, save_manifest
         with self._lock:
             manifest = load_manifest(self.dir)
             if slug not in manifest or manifest[slug].get(field):
                 return False
             manifest[slug][field] = at.isoformat(timespec="seconds")
+            if days is not None:
+                manifest[slug]["last_email_days"] = days
             save_manifest(manifest, self.dir)
             return True
 
