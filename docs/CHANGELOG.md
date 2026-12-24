@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The version lives in
 - A quote request from a plumber's website no longer reads *New inspection request* and *other roofers*.
 - The towns on a website are in the business's own state and are called towns nearby, no longer *cities we
   cover*. A website with only one town no longer says *1 city we cover*.
+- On laptops, the word *Upfront* on plumber pages is no longer cut off at the edge.
 - On narrow phones, plumber and Spanish pages no longer run off the side of the screen.
 - On phones, the last button at the bottom of the Spanish plumber pages no longer runs over the one beside it.
 

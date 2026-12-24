@@ -204,6 +204,7 @@ em { font-style: normal; color: var(--accent-text); }
 .stat { padding: 8px 28px; border-left: 1px solid var(--line); }
 .stat:first-child { border-left: 0; padding-left: 0; }
 .stat-num { display: flex; align-items: center; gap: 8px; font: 900 clamp(3rem, 6vw, 4.8rem)/1 var(--font-display); font-stretch: 112%; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.stat-word { font-size: clamp(3rem, 5.2vw, 4.4rem); min-height: clamp(3rem, 6vw, 4.8rem); }      /* "Upfront" at full size ran off the edge of a laptop screen */
 .stat-star { width: .55em; height: .55em; color: var(--star); }
 .stat-label { margin-top: 10px; color: var(--ink-muted); font-weight: 500; }
 
