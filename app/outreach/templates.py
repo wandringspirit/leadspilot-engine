@@ -76,6 +76,8 @@ DEFAULT_STEPS: list[dict] = [
 
 # For businesses that get a preview website: the link in the first email. The second
 # email is the last: it says the website comes down in a week, and it does (``site_days_left``).
+# They only name what every website has: a site shows the rating from 4.0 and 5 reviews on (sites/build.py),
+# {Rating} needs at least that, and the towns on a site are ones nearby, not ones the business told us.
 SITE_STEPS: list[dict] = [
     {
         "day": 0,
@@ -84,7 +86,7 @@ SITE_STEPS: list[dict] = [
             "Hi,\n\n"
             "I made a website for {Business}:\n"
             "{Website}\n\n"
-            "It has your Google reviews and the towns you cover.\n\n"
+            "It has [[your {Rating}-star Google rating and ]]a quote form that sends requests straight to your email.\n\n"
             "If you like it, it's yours to keep at no cost. If not, no problem at all.\n\n"
             "{SenderName}[[\n{SenderCompany}]]"
         ),
@@ -111,7 +113,7 @@ SITE_STEPS_ASK_FIRST: list[dict] = [
             "Hi,\n\n"
             "I came across {Business} on Google Maps. [[{Rating} stars from {Reviews} reviews, but there's no "
             "website on your listing||There's no website on your Google listing]], so I made one for you. It has "
-            "your Google reviews and the towns you cover, and it's yours to keep at no cost.\n\n"
+            "a quote form that sends requests straight to your email, and it's yours to keep at no cost.\n\n"
             "Can I send you the link?\n\n"
             "{SenderName}[[\n{SenderCompany}]]"
         ),

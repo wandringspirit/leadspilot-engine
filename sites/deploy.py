@@ -100,6 +100,7 @@ def prepare(sites_dir: Path = SITES, public: Path = PUBLIC, now: datetime | None
     status = {slug: {"expires": ends[slug].isoformat(timespec="seconds") if ends[slug] else None,
                      "hold": bool(manifest[slug].get("hold")),
                      "business": manifest[slug].get("business") or "",
+                     "trade": manifest[slug].get("trade") or "", "country": manifest[slug].get("country") or "",
                      "to": deliver_to(manifest[slug], contacted)} for slug in live}
     (public / "_status.json").write_text(json.dumps(status, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return live

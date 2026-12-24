@@ -33,6 +33,8 @@ log = logging.getLogger(__name__)
 
 EVERY_S = 60
 TIMEOUT_S = 30
+#: who else a customer may be asking, by the site's trade (sites/worker/src/index.js has the same)
+OTHERS = {"roofer": "roofers", "plumber": "plumbers", "electrician": "electricians", "hvac": "HVAC companies"}
 LABELS = (("problem", "What they need"), ("details", "Details"), ("address", "Where"), ("when", "How soon"),
           ("name", "Name"), ("phone", "Phone"), ("email", "Email"), ("lang", "Language"))
 #: what ``contacted.json`` says about a business that must not get this email
@@ -98,10 +100,12 @@ class SiteRequests:
         lines = [f"{label}: {fields[key]}" for key, label in LABELS if fields.get(key)]
         url = self.sites.url(row["slug"])
         business = site.get("business") or row["slug"]
+        trade = site.get("trade") or ""
         body = "\n".join([f"New request from your website, {url}", "", *lines, "",
-                          "Call them back soon: they may be asking other roofers too."])
+                          f"Call them back soon: they may be asking other {OTHERS.get(trade, 'companies')} too."])
         own = sender_address(self.cfg)
-        subject = f"New inspection request from {fields.get('name') or 'your website'}"
+        kind = "inspection" if trade == "roofer" else "quote"
+        subject = f"New {kind} request from {fields.get('name') or 'your website'}"
         if to_you:
             body = f"This would have gone to {business} <{address}>.\n\n{body}"
             subject = f"[Not sent to {business}] {subject}"

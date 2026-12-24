@@ -3,6 +3,18 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.33.2 – 2026-12-24
+
+### Fixed
+- The website emails no longer say *It has your Google reviews and the towns you cover*: about half the
+  websites show no reviews. They name the quote form, and the Google rating when the website shows it.
+- The quote form takes New Zealand phone numbers, which can have 9 digits.
+- A quote request from a plumber's website no longer reads *New inspection request* and *other roofers*.
+- The towns on a website are in the business's own state and are called towns nearby, no longer *cities we
+  cover*. A website with only one town no longer says *1 city we cover*.
+- On narrow phones, plumber and Spanish pages no longer run off the side of the screen.
+- On phones, the last button at the bottom of the Spanish plumber pages no longer runs over the one beside it.
+
 ## 1.33.1 – 2026-12-24
 
 ### Fixed

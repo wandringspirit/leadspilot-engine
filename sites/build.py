@@ -94,8 +94,9 @@ class Places:
         return min(named, key=lambda p: miles(lat, lon, p["lat"], p["lon"]), default=None)
 
     def service_area(self, home: dict, city: str) -> list[dict]:
-        """``city`` and up to 5 bigger towns around it, spread out so their names don't collide."""
-        near = [p for p in self.rows if p["incorporated"] and p is not home
+        """``city`` and up to 5 bigger towns around it in the same state (a license often ends at the state
+        line), spread out so their names don't collide."""
+        near = [p for p in self.rows if p["incorporated"] and p is not home and p["state"] == home["state"]
                 and miles(home["lat"], home["lon"], p["lat"], p["lon"]) <= AREA_MILES]
         picked: list[dict] = []
         for p in sorted(near, key=lambda p: -p["area"]):

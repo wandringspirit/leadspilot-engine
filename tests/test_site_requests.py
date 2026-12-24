@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -11,6 +12,8 @@ from app.outreach.site_requests import SiteRequests
 from sites.build import rebuild_all, trade_pack
 from sites.render import render_lead
 from tests.test_outreach import make_manager
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.mark.parametrize("text", ["No", "no.", "NO\n\nSent from my iPhone", "Nope!", "not interested, thanks",
@@ -154,3 +157,33 @@ async def test_a_request_that_cant_be_sent_stays_and_is_never_sent_twice(tmp_pat
     assert await requests.sync() == 2 and len(mailbox.sent) == 2
     requests.finish = good
     assert await requests.sync() == 0 and len(mailbox.sent) == 2 and finished == [1, 2]
+
+
+async def test_a_plumbers_request_does_not_talk_about_roofing(tmp_path):
+    requests, _, mailbox, _ = make(tmp_path, [request()])
+    requests.sites.sites["hill"]["trade"] = "plumber"
+    await requests.sync()
+    text = mailbox.sent[0].get_content()
+    assert mailbox.sent[0]["Subject"] == "New quote request from Ann Lee"
+    assert "other plumbers too" in text and "roof" not in text.lower().replace("hill roofing", "")
+    requests, _, mailbox, _ = make(tmp_path, [request()])
+    requests.sites.sites["hill"]["trade"] = "roofer"
+    await requests.sync()
+    assert mailbox.sent[0]["Subject"] == "New inspection request from Ann Lee"
+    assert "other roofers too" in mailbox.sent[0].get_content()
+
+
+def test_a_new_zealand_form_takes_nine_digits(tmp_path):
+    _, pack = trade_pack("Roofer")
+    lead = {"business": "Hill Roofing", "city": "Auckland", "state": "", "country": "NZ", "phone": "021 555 010",
+            "email": "hill@gmail.com", "rating": None, "reviews": None, "maps_url": "", "place_id": "",
+            "service_area": ["Auckland"]}
+    render_lead(pack, lead, tmp_path / "nz")
+    assert 'data-phone-min="9"' in (tmp_path / "nz" / "index.html").read_text(encoding="utf-8")
+    render_lead(pack, {**lead, "country": "US", "state": "TX", "city": "Frisco"}, tmp_path / "us")
+    assert 'data-phone-min="10"' in (tmp_path / "us" / "index.html").read_text(encoding="utf-8")
+    from sites.render import PHONE_DIGITS
+    from app.outreach.site_requests import OTHERS
+    worker = (ROOT / "sites" / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+    assert all(f"{country}: {n}" in worker for country, n in PHONE_DIGITS.items())
+    assert all(f'{trade}: "{words}"' in worker for trade, words in OTHERS.items())

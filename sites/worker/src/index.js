@@ -34,6 +34,9 @@ const NOT_SAVED = "Your request didn't go through.";
 const QUOTE_LABELS = [["problem", "What they need"], ["details", "Details"], ["address", "Where"], ["when", "How soon"],
                       ["name", "Name"], ["phone", "Phone"], ["email", "Email"], ["lang", "Language"]];
 const MAKE_TIMEOUT_MS = 10000;
+const PHONE_DIGITS = { NZ: 9 };  // the fewest digits of a phone number where it isn't 10 (sites/render.py has the same)
+// who else a customer may be asking (app/outreach/site_requests.py has the same)
+const OTHERS = { roofer: "roofers", plumber: "plumbers", electrician: "electricians", hvac: "HVAC companies" };
 
 export default {
   async fetch(request, env, ctx) {
@@ -183,7 +186,7 @@ async function quote(request, env, url) {
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fields.email)) fields.email = "";
   fields.lang = LANGUAGES[fields.lang] || "";
-  if (!fields.name || fields.phone.replace(/\D/g, "").length < 10) {
+  if (!fields.name || fields.phone.replace(/\D/g, "").length < (PHONE_DIGITS[site.country] || 10)) {
     return Response.json({ error: NOT_SAVED }, { status: 400 });
   }
   if (!env.VISITS) return Response.json({ error: NOT_SAVED }, { status: 503 });
@@ -224,11 +227,11 @@ async function toMake(env, slug, site, fields, at, url) {
   const siteUrl = `${url.origin}/${slug}/`;
   const lines = QUOTE_LABELS.filter(([key]) => fields[key]).map(([key, label]) => `${label}: ${fields[key]}`);
   const text = [`New request from your website, ${siteUrl}`, "", ...lines, "",
-                "Call them back soon: they may be asking other roofers too."].join("\n");
+                `Call them back soon: they may be asking other ${OTHERS[site.trade] || "companies"} too.`].join("\n");
   const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const payload = {
     to: site.to, business: site.business || slug, site_url: siteUrl, at,
-    subject: `New inspection request from ${fields.name}`, text, html: escape(text).replace(/\n/g, "<br>\n"),
+    subject: `New ${site.trade === "roofer" ? "inspection" : "quote"} request from ${fields.name}`, text, html: escape(text).replace(/\n/g, "<br>\n"),
     reply_to: fields.email, ...fields,
   };
   try {

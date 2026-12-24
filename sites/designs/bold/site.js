@@ -331,17 +331,18 @@
     $$("[data-pick]").forEach((a) => a.addEventListener("click", () => pick(SERVICE[a.dataset.pick] || OTHER)));
     $$("[data-service]").forEach((a) => a.addEventListener("click", () => pick(SERVICE[a.dataset.service] || OTHER)));
     const fields = $$("input[required], select[required]", form);
+    const digits = Number(form.dataset.phoneMin) || 10;          // New Zealand numbers can have 9
     fields.forEach((f) => f.addEventListener("input", () => { f.removeAttribute("aria-invalid"); err.hidden = true; }));
     const valid = () => {
       let first = null, message = "";
       for (const f of fields) {
-        const bad = !f.value.trim() || (f.type === "tel" && f.value.replace(/\D/g, "").length < 10);
+        const bad = !f.value.trim() || (f.type === "tel" && f.value.replace(/\D/g, "").length < digits);
         f.setAttribute("aria-invalid", String(bad));
         if (bad && !first) {
           first = f;
           const label = f.labels[0].firstElementChild.textContent;
           message = f === need ? (ES ? "Elija lo que necesita." : "Please choose what you need.")
-            : f.type === "tel" ? (ES ? "Escriba un teléfono de 10 dígitos." : "Please enter a 10-digit phone number.")
+            : f.type === "tel" ? (ES ? "Escriba un teléfono de 10 dígitos." : (digits === 10 ? "Please enter a 10-digit phone number." : "Please enter your full phone number, with the area code."))
             : ES ? `Llene "${label}".` : `Please fill in "${label}".`;
         }
       }

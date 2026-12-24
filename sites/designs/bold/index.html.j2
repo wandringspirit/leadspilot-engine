@@ -20,7 +20,7 @@
 <script type="application/ld+json">
 {{ {"@context": "https://schema.org", "@type": t.schema_type | default("RoofingContractor"), "name": business, "telephone": phone, "email": email,
     "address": {"@type": "PostalAddress", "addressLocality": city, "addressRegion": state},
-    "areaServed": area} | tojson }}
+    "areaServed": city} | tojson }}
 </script>
 </head>
 <body{% if preview %} class="is-preview"{% endif %}>
@@ -150,8 +150,8 @@
     <div class="stat" data-reveal><p class="stat-num"><span data-count="{{ rating }}" data-decimals="1">{{ "%.1f" | format(rating) }}</span><svg class="stat-star" aria-hidden="true"><use href="#i-star"/></svg></p><p class="stat-label">Google rating</p></div>
     <div class="stat" data-reveal><p class="stat-num"><span data-count="{{ reviews }}">{{ reviews }}</span></p><p class="stat-label">reviews from local homeowners</p></div>
     {% endif %}
-    <div class="stat" data-reveal><p class="stat-num"><span data-count="{{ area | length }}">{{ area | length }}</span></p><p class="stat-label">{{ "city" if area | length == 1 else "cities" }} we cover</p></div>
-    <div class="stat" data-reveal><p class="stat-num">{{ t.stats_extra.value }}</p><p class="stat-label">{{ t.stats_extra.label }}</p></div>
+    <div class="stat" data-reveal><p class="stat-num stat-word">Local</p><p class="stat-label">based in {{ city }}</p></div>
+    <div class="stat" data-reveal><p class="stat-num stat-word">{{ t.stats_extra.value }}</p><p class="stat-label">{{ t.stats_extra.label }}</p></div>
   </section>
 
   <!-- SERVICES -->
@@ -318,7 +318,7 @@
       <div data-reveal>
         <p class="kicker">Service area</p>
         <h2 class="h2">{{ t.area_title[0] }} <em>{{ t.area_title[1] }}</em></h2>
-        <p class="lead">Not sure if you're in our area? Call us. If we can't help, we'll tell you straight away.</p>
+        <p class="lead">{% if area | length > 1 %}These are towns near us. Not sure if we come to yours? Call us and we'll tell you straight away.{% else %}Not sure if you're in our area? Call us. If we can't help, we'll tell you straight away.{% endif %}</p>
         <ul class="chips">{% for c in area %}<li data-reveal style="--d:{{ loop.index0 }}"><svg aria-hidden="true"><use href="#i-pin"/></svg>{{ c }}</li>{% endfor %}</ul>
       </div>
       {% if area_map %}
@@ -352,7 +352,7 @@
         {% if phone %}<a class="big-phone" href="{{ phone_href }}"><svg aria-hidden="true"><use href="#i-phone"/></svg>{{ phone }}</a>{% endif %}
         {% if email %}<a class="quote-mail" href="mailto:{{ email }}"><svg aria-hidden="true"><use href="#i-mail"/></svg>{{ email }}</a>{% endif %}
       </div>
-      <form class="qf" data-quote data-endpoint="{{ form_endpoint }}" data-email="{{ email }}" data-phone="{{ phone }}" data-business="{{ business }}"{% if t.quote_for is defined %} data-for="{{ t.quote_for | tojson | forceescape }}"{% endif %} novalidate data-reveal>
+      <form class="qf" data-quote data-endpoint="{{ form_endpoint }}" data-email="{{ email }}" data-phone="{{ phone }}" data-phone-min="{{ phone_min }}" data-business="{{ business }}"{% if t.quote_for is defined %} data-for="{{ t.quote_for | tojson | forceescape }}"{% endif %} novalidate data-reveal>
         <h3 class="qf-title">{{ t.form_title | default("Request your free inspection") }}</h3>
         <p class="qf-sub">It takes under a minute. We'll call you back to set a time.</p>
         <div class="qf-quick" role="group" aria-labelledby="qf-quick">

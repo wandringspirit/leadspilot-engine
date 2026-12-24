@@ -49,6 +49,10 @@ STATES = {
 _text = Environment(autoescape=False, undefined=StrictUndefined)
 
 
+#: the fewest digits of a customer's phone number, where it isn't 10 (sites/worker/src/index.js has the same)
+PHONE_DIGITS = {"NZ": 9}
+
+
 def fill(value, ctx):
     """Render every string in a trade pack (nested lists and dicts too) with the lead's values."""
     if isinstance(value, str):
@@ -232,6 +236,7 @@ def context(pack: dict, lead: dict, *, variant: int | None, preview: bool, ends:
         "trade": trade,
         "lead": lead,
         "phone": lead.get("phone") or "",
+        "phone_min": PHONE_DIGITS.get(country, 10),
         "phone_href": f"tel:+{digits}" if digits else "",
         "sms_href": f"sms:+{digits}" if digits else "",
         "email": lead.get("email") or "",

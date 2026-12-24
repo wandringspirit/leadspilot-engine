@@ -21,6 +21,7 @@ from app.outreach.models import CampaignCreate, LeadStatus
 from app.outreach.sites import SiteService, _wrangler_problem
 from sites.build import build_site, load_manifest, save_manifest, searched_city, trade_pack
 from sites.deploy import ends_at, prepare
+from sites.render import render_lead
 from tests.test_outreach import TUESDAY_9AM, Clock, FakeMailbox, make_settings
 
 HOUSTON = (29.7604, -95.3698)
@@ -558,3 +559,37 @@ async def test_a_business_that_bounced_does_not_keep_its_site(tmp_path):
         assert not load_manifest(sites.dir)["texas-home-roofing"].get("keep_until")
     finally:
         await sites.stop()
+
+
+def test_the_towns_on_a_site_are_in_its_own_state():
+    from sites.build import places
+    home = places().find("Portland", "OR")
+    towns = [t["name"] for t in places().service_area(home, "Portland")]
+    assert towns[0] == "Portland" and len(towns) > 2
+    assert not {"Vancouver", "Camas"} & set(towns)                       # Washington, across the river
+
+
+@pytest.mark.parametrize("trade", ["roofer", "plumber", "hvac", "electrician"])
+@pytest.mark.parametrize("area", [["Auckland"], ["Auckland", "Albany"]])
+def test_a_site_does_not_claim_the_towns_near_it(tmp_path, trade, area):
+    _, pack = trade_pack(trade)
+    lead = {"business": "Hill", "city": "Auckland", "state": "", "country": "NZ", "phone": "", "email": "h@x.com",
+            "rating": None, "reviews": None, "maps_url": "", "place_id": "", "service_area": area}
+    render_lead(pack, lead, tmp_path / "s")
+    page = (tmp_path / "s" / "index.html").read_text(encoding="utf-8")
+    assert "we cover</p>" not in page and "based in Auckland" in page
+    assert ("These are towns near us" in page) == (len(area) > 1)
+
+
+def test_the_website_emails_only_say_what_the_website_has():
+    from app.outreach.templates import SITE_STEPS, SITE_STEPS_ASK_FIRST, render
+    stars = {"Business": "Hill", "Website": "https://x/", "Rating": "4.8", "Reviews": "31", "SenderName": "P"}
+    plain = {**stars, "Rating": "", "Reviews": ""}
+    first = render(SITE_STEPS[0]["body"], stars)
+    assert "It has your 4.8-star Google rating and a quote form that sends requests straight to your email." in first
+    first = render(SITE_STEPS[0]["body"], plain)
+    assert "It has a quote form that sends requests straight to your email." in first and "rating" not in first
+    asks = render(SITE_STEPS_ASK_FIRST[0]["body"], plain)
+    assert "It has a quote form that sends requests straight to your email, and it's yours" in asks
+    for step in SITE_STEPS + SITE_STEPS_ASK_FIRST:
+        assert "Google reviews" not in step["body"] and "towns" not in step["body"]

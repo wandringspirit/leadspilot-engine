@@ -565,6 +565,7 @@ details[open] .pm::after { transform: rotate(0); }
   .stats { grid-template-columns: 1fr 1fr; gap: 28px 0; }
   .stat { padding: 0 16px; }
   .stat:nth-child(odd) { border-left: 0; padding-left: 0; }
+  :lang(es) .stat-word { font-size: min(3rem, 8.2vw); min-height: 3rem; }      /* two words side by side: they'd push the page wide */
   .qf-chips { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .qchip { padding: 10px 12px; border-radius: 16px; font-size: 14px; text-align: left; }
   .qf-fields { grid-template-columns: minmax(0, 1fr); }
@@ -582,6 +583,7 @@ details[open] .pm::after { transform: rotate(0); }
   .town small { font-size: 11px; }
   .map-north { top: 12px; right: 12px; }
 }
+@media (max-width: 345px) { .stat-word { font-size: 2.4rem; min-height: 3rem; } }      /* the smallest phones */
 
 /* ---------- drawn explorer (a pack's "svg" instead of a photo: the plumber's house) ---------- */
 .xp-art, .xp-art .hx { display: block; width: 100%; height: 100%; }
