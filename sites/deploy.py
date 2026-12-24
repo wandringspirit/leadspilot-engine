@@ -17,8 +17,9 @@ How long a site stays online (``ends_at``), from the latest thing that happened:
 business replied; 7 days after the last email, which links the site and says it comes down in a week
 (``last_email_days``: 2 when the email says tomorrow, as the last email did until 1.33.0);
 14 days after the first email with the link (room for the follow-ups to be late); 21 days after a first
-email without it; else 30 days after it was built. A site on hold - the business wants to keep it - stays
-until the hold is lifted.
+email without it; else 30 days after it was built. While its business still has an email due it stays up
+(``keep_until``, moved on by the panel: app/outreach/sites.py ``keep_up``). A site on hold - the business
+wants to keep it - stays until the hold is lifted.
 
 Once, before the first upload, log in to Cloudflare with the account that owns leadspilot.co (it opens
 the browser):
@@ -60,7 +61,10 @@ def ends_at(site: dict) -> datetime | None:
     for key, days in (("replied_at", REPLY_DAYS), ("last_email_at", site.get("last_email_days", LAST_EMAIL_DAYS)),
                       ("link_sent_at", LINK_DAYS), ("first_email_at", EMAIL_DAYS), ("built_at", UNUSED_DAYS)):
         if site.get(key):
-            return datetime.fromisoformat(site[key]) + timedelta(days=days)
+            end = datetime.fromisoformat(site[key]) + timedelta(days=days)
+            if key in ("replied_at", "last_email_at") or not site.get("keep_until"):
+                return end
+            return max(end, datetime.fromisoformat(site["keep_until"]))      # an email is still due
     return None
 
 

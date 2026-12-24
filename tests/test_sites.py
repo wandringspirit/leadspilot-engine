@@ -19,7 +19,7 @@ from app.outreach.mailbox import MailboxMessage
 from app.outreach.manager import OutreachManager
 from app.outreach.models import CampaignCreate, LeadStatus
 from app.outreach.sites import SiteService, _wrangler_problem
-from sites.build import build_site, load_manifest, searched_city, trade_pack
+from sites.build import build_site, load_manifest, save_manifest, searched_city, trade_pack
 from sites.deploy import ends_at, prepare
 from tests.test_outreach import TUESDAY_9AM, Clock, FakeMailbox, make_settings
 
@@ -483,5 +483,78 @@ async def test_a_last_email_that_says_tomorrow_keeps_the_site_two_days(tmp_path)
             clock.advance(days=3)
         site = load_manifest(sites.dir)["texas-home-roofing"]
         assert ends_at(site) == datetime.fromisoformat(site["last_email_at"]) + timedelta(days=2)
+    finally:
+        await sites.stop()
+
+
+def test_an_email_still_due_moves_the_end_until_the_last_email():
+    built = {"built_at": "2026-10-01T00:00:00+00:00", "keep_until": "2026-12-10T00:00:00+00:00"}
+    assert ends_at(built) == datetime(2026, 12, 10, tzinfo=timezone.utc)
+    linked = {**built, "link_sent_at": "2026-12-05T00:00:00+00:00"}
+    assert ends_at(linked) == datetime(2026, 12, 19, tzinfo=timezone.utc)                    # the later one
+    assert ends_at({**linked, "last_email_at": "2026-12-01T00:00:00+00:00", "last_email_days": 7}) \
+        == datetime(2026, 12, 8, tzinfo=timezone.utc)                                        # "in a week" is kept
+    assert ends_at({**built, "hold": True}) is None
+
+
+def built_on(sites, slug, when):
+    """Sites are built on the real date; the tests' clock runs on another one."""
+    manifest = load_manifest(sites.dir)
+    manifest[slug]["built_at"] = when.isoformat(timespec="seconds")
+    save_manifest(manifest, sites.dir)
+
+
+async def test_a_waiting_business_keeps_its_site_however_long_the_queue(tmp_path):
+    manager, sites, uploads, clock = site_manager(tmp_path)
+    roofer = next(t for t in manager.list_business_types() if t.name == "Roofer")
+    job = roofers_job()
+    campaign = await manager.create(CampaignCreate(job_ids=[job.id], business_type_id=roofer.id), [job])
+    lead = campaign.leads[0]
+    try:
+        built_on(sites, lead.site, clock())
+        assert await sites.upload()
+        await manager.start(campaign)
+        manager._keep_sites_up(clock())
+        assert not load_manifest(sites.dir)[lead.site].get("keep_until")       # 30 days left: nothing to do
+
+        clock.advance(days=31)                                                 # it ended before its first email
+        assert not sites.is_live(lead.site) and manager._next_email(clock()) is None
+        manager._keep_sites_up(clock())
+        assert not sites.is_live(lead.site)                                    # not before it is uploaded again
+        assert await sites.upload() and sites.is_live(lead.site)
+
+        for _ in range(20):                                                    # a long pause: it never ends
+            clock.advance(days=1)
+            manager._keep_sites_up(clock())
+            assert sites.is_live(lead.site)
+
+        await manager._send(campaign, lead, clock())
+        clock.advance(days=12)                                                 # the follow-up is late
+        manager._keep_sites_up(clock())
+        clock.advance(days=5)
+        assert sites.is_live(lead.site)
+        await manager._send(campaign, lead, clock())
+        assert lead.status == LeadStatus.DONE
+        last = datetime.fromisoformat(load_manifest(sites.dir)[lead.site]["last_email_at"])
+        clock.advance(days=2)
+        manager._keep_sites_up(clock())                                        # no email due: it ends as it says
+        assert ends_at(load_manifest(sites.dir)[lead.site]) == last + timedelta(days=7)
+    finally:
+        await sites.stop()
+
+
+async def test_a_business_that_bounced_does_not_keep_its_site(tmp_path):
+    manager, sites, _, clock = site_manager(tmp_path)
+    roofer = next(t for t in manager.list_business_types() if t.name == "Roofer")
+    job = roofers_job()
+    campaign = await manager.create(CampaignCreate(job_ids=[job.id], business_type_id=roofer.id), [job])
+    try:
+        built_on(sites, campaign.leads[0].site, clock())
+        assert await sites.upload()
+        await manager.start(campaign)
+        campaign.leads[0].status = LeadStatus.BOUNCED
+        clock.advance(days=29)
+        manager._keep_sites_up(clock())
+        assert not load_manifest(sites.dir)["texas-home-roofing"].get("keep_until")
     finally:
         await sites.stop()

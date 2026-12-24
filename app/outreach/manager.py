@@ -176,6 +176,7 @@ class OutreachManager:
         self.activity = activity                 # None: nothing is written down (tests)
         self.mailbox: MailboxClient = mailbox or Mailbox(cfg)
         self.sites = sites                       # None: no preview websites, first emails don't wait
+        self._sites_kept_at: datetime | None = None   # _keep_sites_up
         self.visits = visits                     # who opened their website - only for the status here
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.rng = rng or random.Random()
@@ -872,6 +873,7 @@ class OutreachManager:
             watched = self._watched(now)
             if not running and not watched:
                 return
+            self._keep_sites_up(now)
             if self.problems():
                 return                                   # the panel shows them
             is_open = self._sending_hours(now)
@@ -890,6 +892,16 @@ class OutreachManager:
                 if pick and self._fresh(now):
                     await self._send(*pick, now)
             await self._ramp(now)
+
+    def _keep_sites_up(self, now: datetime) -> None:
+        """Once a day: a website must not end while its business still has an email due - the queue can be longer
+        than a new website's 30 days, and sending can be paused."""
+        if self.sites is None or (self._sites_kept_at and now - self._sites_kept_at < DAY):
+            return
+        self._sites_kept_at = now
+        self.sites.keep_up({lead.site for c in self.campaigns.values()
+                            if c.status in (CampaignStatus.RUNNING, CampaignStatus.PAUSED)
+                            for lead in c.leads if lead.site and lead.status in OPEN_STATUSES})
 
     def site_ready(self, campaign: Campaign, lead: Lead) -> bool:
         """The lead's first email may go out: its website is online (or the campaign has no websites)."""

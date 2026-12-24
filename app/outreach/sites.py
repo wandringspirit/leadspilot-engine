@@ -17,8 +17,8 @@ import logging
 import re
 import subprocess
 import threading
-from datetime import datetime, timezone
-from typing import Awaitable, Callable
+from datetime import datetime, timedelta, timezone
+from typing import Awaitable, Callable, Iterable
 
 from app.config import Settings
 from app.models import Job, PlaceRow
@@ -28,6 +28,8 @@ log = logging.getLogger(__name__)
 PUBLISH_DELAY_S = 30
 RETRY_S = 600                                # after a failed upload
 UPLOAD_TIMEOUT_S = 600
+KEEP_DAYS = 14                               # a site whose business still has an email due stays up this long,
+KEEP_LEFT_DAYS = 7                           # and gets it again once less than this is left
 
 Uploader = Callable[[], Awaitable[None]]     # uploads data/deploy/public; raises SiteError when it can't
 
@@ -132,6 +134,34 @@ class SiteService:
         if self._update(slug, event, at, days):
             self.request_upload()
 
+    def keep_up(self, slugs: Iterable[str]) -> int:
+        """Keep these sites online: their businesses still have an email due, and it links the site. Moves the
+        end (``keep_until``) of those with less than ``KEEP_LEFT_DAYS`` left, and uploads; returns how many. One
+        that had already ended waits for that upload before its business is emailed (``is_live``)."""
+        from sites.build import load_manifest, save_manifest
+        from sites.deploy import ends_at
+        now = self.clock()
+        moved = 0
+        with self._lock:
+            manifest = load_manifest(self.dir)
+            for slug in slugs:
+                site = manifest.get(slug)
+                if not site or site.get("replied_at") or site.get("last_email_at"):
+                    continue
+                end = ends_at(site)
+                if end is None or end > now + timedelta(days=KEEP_LEFT_DAYS):
+                    continue
+                if end <= now:
+                    site["published_at"] = None
+                site["keep_until"] = (now + timedelta(days=KEEP_DAYS)).isoformat(timespec="seconds")
+                moved += 1
+            if moved:
+                save_manifest(manifest, self.dir)
+        if moved:
+            log.info("Preview websites kept online for emails still due: %d", moved)
+            self.request_upload()
+        return moved
+
     def set_hold(self, slug: str, hold: bool) -> bool:
         """Keep a site online with no end date, or go back to its dates; False when nothing changed."""
         from sites.build import load_manifest, save_manifest
@@ -200,7 +230,7 @@ class SiteService:
         self.last_upload["at"] = self.clock()
         self._uploading = True
         try:
-            slugs = await asyncio.to_thread(self._locked, prepare, self.dir, self.public)
+            slugs = await asyncio.to_thread(self._locked, prepare, self.dir, self.public, self.clock())
             await self.uploader()
             await asyncio.to_thread(self._locked, mark_published, slugs, self.dir, self.clock())
         except SiteError as exc:

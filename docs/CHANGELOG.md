@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The version lives in
 `app/__init__.py`; `tests/test_docs.py` requires an entry for the current version.
 
+## 1.33.1 – 2026-12-24
+
+### Fixed
+- Businesses waiting for their first email no longer get stuck. A new website ended 30 days after it was
+  built, and a first email only goes out while the website is online, so a business that waited longer was
+  never emailed. A website now stays online while its business still has an email due, also while sending is
+  paused, and one that had already ended goes online again. After the last email or a reply it ends on the
+  usual date.
+
 ## 1.33.0 – 2026-12-17
 
 ### Changed
